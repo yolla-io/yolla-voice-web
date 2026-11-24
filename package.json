@@ -1,0 +1,106 @@
+{
+  "name": "@yolla/voice-web-sdk",
+  "version": "0.0.1",
+  "description": "Yolla Voice SDK for the web: outgoing PSTN calls over SIP on WebSocket and WebRTC.",
+  "license": "UNLICENSED",
+  "author": "Yollacalls OÜ",
+  "private": true,
+  "packageManager": "pnpm@10.22.0",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "docs/api.md",
+    "docs/browser-support.md",
+    "docs/getting-started.md",
+    "docs/guides"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "prepublishOnly": "pnpm run check && pnpm run check:package",
+    "check:package": "pnpm run build && node scripts/check-types.mjs && node scripts/check-size.mjs && api-extractor run && node scripts/check-package.mjs",
+    "api:update": "pnpm run build && api-extractor run --local",
+    "build:dev": "node scripts/run-dev-platform.mjs",
+    "example": "pnpm run build && pnpm run example:install && pnpm --dir example run dev",
+    "example:install": "node scripts/pack-example.mjs",
+    "example:check": "pnpm run build && pnpm run example:install && pnpm --dir example run typecheck && pnpm --dir example run build",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p e2e/tsconfig.json",
+    "lint": "eslint src test e2e",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "test:e2e": "pnpm run build && node e2e/build.mjs && playwright test"
+  },
+  "scriptDescriptions": {
+    "Build and release": {
+      "build": "Build ESM, CommonJS and TypeScript declarations. Uses the production API by default.",
+      "prepublishOnly": "Runs the SDK and package checks before publishing from the project directory.",
+      "check:package": "Validate package exports, declarations, public API and bundle size.",
+      "api:update": "Regenerate the public API report after an intentional API change."
+    },
+    "Dev build and example": {
+      "build:dev": "Build the SDK with the dev API address embedded.",
+      "example": "Build and install the SDK into the example, then start Vite.",
+      "example:install": "Pack the existing build and install it into the example.",
+      "example:check": "Type-check and build the example against a fresh SDK tarball."
+    },
+    "Checks and tests": {
+      "check": "Run SDK type checks, lint, unit tests and build.",
+      "typecheck": "Check TypeScript in the SDK, unit tests and E2E tests.",
+      "lint": "Run ESLint on the SDK and tests.",
+      "test": "Run the unit tests once.",
+      "test:watch": "Run the unit tests in watch mode.",
+      "coverage": "Run the unit tests with a coverage report and thresholds.",
+      "test:e2e": "Build the SDK and browser fixtures, then run the Playwright suite."
+    }
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@microsoft/api-extractor": "^7.60.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "publint": "^0.3.25",
+    "tsup": "^8.5.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "keywords": [
+    "voip",
+    "sip",
+    "webrtc",
+    "websocket",
+    "pstn",
+    "voice",
+    "calls",
+    "browser",
+    "sdk",
+    "yolla"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

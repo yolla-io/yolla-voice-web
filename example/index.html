@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/styles.css">
+  <!-- The page stays invisible until the script has filled it in (see `reveal` in main.ts); the timer is a safety net if the script fails. -->
+  <style>html[data-booting] body { visibility: hidden; }</style>
+  <title>Yolla Voice Web SDK demo</title>
+  <script>
+    document.documentElement.dataset.booting = '';
+    setTimeout(() => document.documentElement.removeAttribute('data-booting'), 3000);
+    // Apply a remembered theme before first paint (no flash). Storage may be blocked: then the system theme stays.
+    try { const t = localStorage.getItem('yolla-demo-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch { /* ignore */ }
+  </script>
+</head>
+<body>
+<!-- Icon sprite: inline SVG, no external files. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M1 1l22 22M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6M17 16.95A7 7 0 0 1 5 12v-2M19 10v2a7 7 0 0 1-.11 1.23M12 19v4M8 23h8"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></symbol>
+  <symbol id="i-keypad" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/></g></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg class="icon"><use href="#i-phone"/></svg></div>
+    <div>
+      <h1>Yolla Voice Web SDK</h1>
+      <p>Softphone demo</p>
+    </div>
+  </div>
+  <span class="badge" id="version" title="SDK version">SDK</span>
+  <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"><svg class="icon"><use href="#i-moon"/></svg></button>
+</header>
+
+<main>
+  <!-- (1) Call -->
+  <div class="col">
+    <section class="card" aria-labelledby="h-call">
+      <h2 class="sr-only" id="h-call">Call</h2>
+      <div class="status-row">
+        <span class="pill" id="pill" data-state="idle"><span class="dot"></span><span id="pillText">Idle</span></span>
+        <span class="status-detail" id="statusDetail"></span>
+        <span class="spacer"></span>
+        <span class="quality" id="quality" data-level="0" role="img" aria-label="Call quality: not measured" title="Call quality: not measured yet"><i></i><i></i><i></i><i></i></span>
+        <span class="timer" id="timer" role="timer" aria-label="Call duration">00:00</span>
+      </div>
+
+      <div class="notice" id="notice" role="alert" hidden></div>
+
+      <div class="dial">
+        <div id="numberBox">
+          <label for="number">Phone number</label>
+          <input class="number-input" id="number" type="text" inputmode="tel" autocomplete="off" spellcheck="false" placeholder="Phone number" aria-describedby="numberHint">
+          <p class="hint" id="numberHint">Enter the number you want to call. Your token server must allow that destination.</p>
+        </div>
+        <div id="tokenBox" hidden>
+          <label for="token">Call token (JWT)</label>
+          <textarea class="token-input" id="token" spellcheck="false" autocomplete="off" aria-describedby="tokenHint" placeholder="eyJ..."></textarea>
+          <p class="hint" id="tokenHint">Paste a fresh token from your backend. The call goes to the number in the token.</p>
+        </div>
+      </div>
+
+      <div class="call-action">
+        <div class="call-btn-wrap" id="callWrap" data-pulse="off">
+          <button class="call-btn" id="call" type="button" data-mode="call" aria-label="Call"><svg class="icon"><use href="#i-phone"/></svg></button>
+        </div>
+        <div class="call-caption" id="callCaption" aria-hidden="true">Call</div>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl"><button id="mute" type="button" aria-pressed="false" aria-label="Mute" disabled><svg class="icon"><use href="#i-mic"/></svg></button><span id="muteLabel">Mute</span></div>
+        <div class="ctrl"><button id="hold" type="button" aria-pressed="false" aria-label="Hold" disabled><svg class="icon"><use href="#i-pause"/></svg></button><span id="holdLabel">Hold</span></div>
+        <div class="ctrl"><button id="keypadToggle" type="button" aria-pressed="false" aria-controls="keypadWrap" aria-label="Keypad" disabled><svg class="icon"><use href="#i-keypad"/></svg></button><span>Keypad</span></div>
+        <div class="ctrl"><button id="beep" type="button" aria-label="Test speaker" title="Plays a 1 s tone through the same kind of audio element the SDK uses for the remote voice"><svg class="icon"><use href="#i-speaker"/></svg></button><span>Test speaker</span></div>
+      </div>
+
+      <div class="keypad-wrap" id="keypadWrap" hidden>
+        <div class="dtmf-out" id="dtmfOut" aria-live="polite" aria-label="Sent tones"></div>
+        <div class="keypad" id="pad" role="group" aria-label="DTMF keypad"></div>
+        <p class="hint">While connected you can also type 0-9, * and # on your keyboard.</p>
+      </div>
+
+      <dl class="metrics" id="metrics" aria-label="Live call statistics">
+        <div class="tile"><dt>Packets in</dt><dd id="mRx">-</dd></div>
+        <div class="tile"><dt>Packets out</dt><dd id="mTx">-</dd></div>
+        <div class="tile"><dt>Level in (remote)</dt><dd id="mLevel">-</dd><div class="meter" aria-hidden="true"><span id="mLevelBar"></span></div></div>
+        <div class="tile"><dt>Round trip</dt><dd id="mRtt">-</dd></div>
+        <div class="tile"><dt>Jitter</dt><dd id="mJitter">-</dd></div>
+        <div class="tile"><dt>Codec / path</dt><dd id="mCodec">-</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="col">
+    <!-- (2) Audio -->
+    <section class="card" aria-labelledby="h-audio">
+      <div class="card-head">
+        <h2 id="h-audio">Audio</h2>
+        <button class="btn" id="refreshDevices" type="button"><svg class="icon"><use href="#i-refresh"/></svg>Refresh</button>
+      </div>
+      <div class="field">
+        <label for="mic">Microphone</label>
+        <select id="mic"><option value="">System default</option></select>
+        <span class="hint">Before a call: used for the next call. During a call: switches live.</span>
+      </div>
+      <div class="field">
+        <label for="speaker">Speaker</label>
+        <select id="speaker"><option value="">System default</option></select>
+      </div>
+      <p class="notice-inline warn" id="speakerNote" hidden></p>
+      <p class="notice-inline" id="permissionHint" hidden>
+        Device names stay hidden until the microphone is allowed once on this site.
+        <button class="btn" id="allowMic" type="button" style="margin-top:8px"><svg class="icon"><use href="#i-mic"/></svg>Allow microphone</button>
+      </p>
+    </section>
+
+    <!-- (3) Settings -->
+    <details class="card" id="settings">
+      <summary><h2>Settings</h2><span class="hint">apply to the next call</span><svg class="icon chev"><use href="#i-chev"/></svg></summary>
+      <div class="opts">
+        <div>
+          <div class="legend" id="srcLegend">Token source</div>
+          <div class="seg" role="radiogroup" aria-labelledby="srcLegend" style="margin-top:6px">
+            <input type="radio" name="src" id="srcNumber" value="number"><label for="srcNumber">Phone number</label>
+            <input type="radio" name="src" id="srcPaste" value="paste"><label for="srcPaste">Token</label>
+          </div>
+        </div>
+        <div class="field" id="urlBox">
+          <label for="tokenUrl">Custom token URL (optional)</label>
+          <input class="text-input mono" id="tokenUrl" type="text" inputmode="url" spellcheck="false" autocomplete="off" aria-describedby="urlHint">
+          <span class="hint" id="urlHint">Before each call the page sends <code>POST &lt;url&gt;</code> with <code>{"to": "&lt;number&gt;"}</code> and expects <code>{"callToken": "…"}</code>. The demo credential is added as the bearer.</span>
+        </div>
+        <p class="hint" id="srcNote">Settings are kept in this browser (localStorage). A production app keeps no credential in the page and gets its tokens from its own backend.</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- (4) Activity -->
+  <section class="card wide" aria-labelledby="h-log">
+    <div class="card-head">
+      <h2 id="h-log">Activity</h2>
+      <span class="hint" id="copyNote" role="status">No tokens are ever logged or copied.</span>
+    </div>
+    <div class="log-wrap">
+      <div class="log" id="log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="Activity log"></div>
+      <div class="log-empty" id="logEmpty" hidden><div><strong>Nothing here yet</strong><br>Calls, device changes and errors will appear in this log.</div></div>
+      <button class="btn jump" id="jump" type="button" hidden>New entries <svg class="icon"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="log-tools">
+      <button class="btn" id="clearLog" type="button"><svg class="icon"><use href="#i-trash"/></svg>Clear</button>
+      <button class="btn" id="copyLog" type="button"><svg class="icon"><use href="#i-copy"/></svg>Copy log</button>
+      <button class="btn" id="copyDebug" type="button"><svg class="icon"><use href="#i-copy"/></svg>Copy debug info</button>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="card wide" aria-labelledby="h-how">
+    <h2 id="h-how" style="font-size:15px">How it works</h2>
+    <ol class="steps">
+      <li><strong>Token.</strong> Your backend (here: the demo backend) asks the Yolla platform for a one-call token (the number and caller id are inside it).</li>
+      <li><strong>SDK.</strong> The page creates a <code>VoiceClient</code> and calls <code>connect(token, { delegate })</code> from a click.</li>
+      <li><strong>Call.</strong> Audio flows over WebRTC; the delegate reports ringing, connected, quality and the end.</li>
+    </ol>
+  </section>
+</main>
+
+<p class="foot">This is a demo page: it must be opened from <code>localhost</code> or <code>https</code> (the microphone needs a secure context). Source: <code>example/src</code>.</p>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

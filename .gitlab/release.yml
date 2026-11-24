@@ -1,0 +1,22 @@
+publish:npm:
+  stage: release
+  image: node:22
+  dependencies:
+    - package
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true" && $NPM_TOKEN'
+  script:
+    - corepack enable pnpm
+    - |
+      node --input-type=commonjs <<'JS'
+      const pkg = require('./package.json');
+      const tag = process.env.CI_COMMIT_TAG;
+      if (tag !== 'v' + pkg.version) throw new Error('Release tag must match package.json version.');
+      if (pkg.private === true) throw new Error('Package is marked private. Enable publication in package.json first.');
+      JS
+    - |
+      config="$(mktemp)"
+      trap 'rm -f "$config"' EXIT
+      printf '%s\n' '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > "$config"
+      export NPM_CONFIG_USERCONFIG="$config"
+      pnpm publish "./yolla-voice-web-sdk-${CI_COMMIT_TAG#v}.tgz" --registry https://registry.npmjs.org --no-git-checks --ignore-scripts

@@ -1,0 +1,73 @@
+include:
+  - local: .gitlab/release.yml
+
+stages:
+  - check
+  - package
+  - example
+  - e2e
+  - release
+
+default:
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .pnpm-store/
+
+.pnpm-setup: &pnpm-setup
+  - corepack enable pnpm
+  - pnpm install --frozen-lockfile --store-dir .pnpm-store
+
+.check:
+  stage: check
+  script:
+    - *pnpm-setup
+    - pnpm run check
+    - pnpm run coverage
+
+check:node22:
+  extends: .check
+  image: node:22
+
+check:node24:
+  extends: .check
+  image: node:24
+
+package:
+  stage: package
+  image: node:22
+  script:
+    - *pnpm-setup
+    - unset YOLLA_PLATFORM_API_URL
+    - |
+      archive="yolla-voice-web-sdk-$(node -p "require('./package.json').version").tgz"
+      pnpm run check:package "$archive"
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - yolla-voice-web-sdk-*.tgz
+
+# The example app (its own Vite + TypeScript project) must type-check and build against the freshly built package.
+example:
+  stage: example
+  image: node:22
+  script:
+    - *pnpm-setup
+    - pnpm run example:check
+
+# Use Node's image for Corepack. Playwright installs Chrome and its system dependencies.
+e2e:
+  stage: e2e
+  image: node:22-bookworm
+  script:
+    - *pnpm-setup
+    - pnpm exec playwright install --with-deps chrome
+    - pnpm run test:e2e
+  artifacts:
+    when: on_failure
+    paths:
+      - playwright-report/
+      - test-results/
+    expire_in: 1 week
