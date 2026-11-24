@@ -1,0 +1,21 @@
+{
+  "name": "yolla-voice-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A small softphone app built on @yolla/voice-web-sdk.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@yolla/voice-web-sdk": "file:.sdk/yolla-voice-web-sdk.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "/media.js": [
+        "./entry.ts"
+      ],
+      "/dist/index.js": [
+        "../src/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "./**/*.ts",
+    "../playwright.config.ts"
+  ]
+}

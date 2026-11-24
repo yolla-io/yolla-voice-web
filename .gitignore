@@ -1,0 +1,27 @@
+.idea/
+node_modules/
+dist/
+.env
+.DS_Store
+*.log
+
+# e2e
+e2e/.build/
+test-results/
+playwright-report/
+
+# internal working papers (not tracked)
+docs/internal/
+
+# coverage and api-extractor temp
+coverage/
+temp/
+
+# example app (its own project)
+example/node_modules/
+example/dist/
+example/.env.local
+example/.sdk/
+example/pnpm-lock.yaml
+.pnpm-store/
+/yolla-voice-web-sdk-*.tgz
