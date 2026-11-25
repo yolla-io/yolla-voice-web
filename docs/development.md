@@ -49,8 +49,9 @@ no runtime dependencies.
 | `pnpm run example:install` | Builds nothing: packs the already built SDK (`pnpm pack`) and reinstalls the tarball into `example/node_modules`; run it after changing the SDK |
 | `pnpm run example:check` | Builds the SDK, then type-checks and builds the example app against it (CI job `example`) |
 
-GitLab shows type checking, linting, unit tests and the SDK build as separate jobs. Unit tests run on Node 22 and 24, with coverage thresholds enforced on Node 22.
-Package validation, the example build and browser E2E use the same production `dist/` artifact from the build job. The package job keeps the validated npm tarball for release.
+The GitLab pipeline graph shows separate stages for type checking, linting, unit tests, the SDK build, package validation, the example build and browser E2E.
+Type checking, linting, unit tests and the SDK build can start in parallel. The unit stage has separate jobs for Node 22 and 24, with coverage thresholds enforced on Node 22.
+Package validation, the example build and browser E2E can start as soon as the shared production `dist/` artifact is ready. The package job keeps the validated npm tarball for release.
 GitLab displays unit and browser test results from JUnit reports. `prepublishOnly` runs `check` and `check:package`.
 
 ## Unit tests
