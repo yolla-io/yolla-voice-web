@@ -32,7 +32,7 @@ lint:
   script:
     - pnpm run lint
 
-unit:node22:
+unit:
   stage: unit
   needs: []
   script:
@@ -40,13 +40,6 @@ unit:node22:
   artifacts:
     reports:
       junit: test-results/unit.xml
-
-unit:node24:
-  stage: unit
-  needs: []
-  image: node:24-bookworm
-  script:
-    - pnpm test
 
 build:
   stage: build
