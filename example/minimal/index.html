@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Yolla Voice SDK minimal example</title>
+</head>
+<body>
+  <main>
+    <h1>Place a call with the Yolla Voice SDK</h1>
+
+    <form id="demo-form" hidden>
+      <label for="number">Destination number (digits only)</label>
+      <input id="number" type="tel" inputmode="numeric" pattern="[0-9]{4,15}" required>
+      <button id="get-token">Get demo token</button>
+    </form>
+
+    <form id="call-form">
+      <p>
+        <label for="token">Call token</label><br>
+        <input id="token" type="password" autocomplete="off" aria-describedby="token-help" required>
+      </p>
+      <p id="token-help">Use a fresh call token for each call.</p>
+      <button id="call" disabled>Call</button>
+      <button id="hang-up" type="button" disabled>Hang up</button>
+      <button id="resume" type="button" hidden>Resume audio</button>
+    </form>
+
+    <p id="status" role="status">Ready</p>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
