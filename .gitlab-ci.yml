@@ -14,44 +14,70 @@ default:
     paths:
       - .pnpm-store/
 
-.check:
+typecheck:
   stage: test
   script:
     - pnpm run typecheck
+
+lint:
+  stage: test
+  script:
     - pnpm run lint
-    - pnpm run coverage
-    - pnpm run build
 
-check:node22:
-  extends: .check
+unit:node22:
+  stage: test
+  script:
+    - pnpm run coverage --reporter=default --reporter=junit --outputFile.junit=test-results/unit.xml
+  artifacts:
+    reports:
+      junit: test-results/unit.xml
 
-check:node24:
-  extends: .check
+unit:node24:
+  stage: test
   image: node:24-bookworm
+  script:
+    - pnpm test
 
-package:
+build:
   stage: test
   script:
     - unset YOLLA_PLATFORM_API_URL
-    - pnpm run check:package yolla-io-voice-web-sdk.tgz
+    - pnpm run build
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - dist/
+
+.with-build:
+  stage: test
+  needs:
+    - job: build
+      artifacts: true
+
+package:
+  extends: .with-build
+  script:
+    - pnpm run check:package:dist yolla-io-voice-web-sdk.tgz
   artifacts:
     expire_in: 1 week
     paths:
       - yolla-io-voice-web-sdk.tgz
 
 example:
-  stage: test
+  extends: .with-build
   script:
-    - pnpm run example:check
+    - pnpm run example:check:dist
 
 e2e:
-  stage: test
+  extends: .with-build
   script:
     - pnpm exec playwright install --with-deps chrome
-    - pnpm run test:e2e
+    - PLAYWRIGHT_JUNIT_OUTPUT_FILE=test-results/e2e.xml pnpm run test:e2e:dist --reporter=list,junit
   artifacts:
     when: on_failure
     expire_in: 1 week
+    reports:
+      junit: test-results/e2e.xml
     paths:
       - test-results/
 
