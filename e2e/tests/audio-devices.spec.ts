@@ -29,7 +29,7 @@ async function connectedCall(env: Env, config: Record<string, unknown> = {}): Pr
 }
 
 test.describe('audio devices', () => {
-  test('listAudioDevices lists Chrome\'s fake inputs and outputs and marks the default', async ({ env }) => {
+  test('listAudioDevices lists fake inputs and outputs and marks the default', async ({ env }) => {
     await env.create();
     const { inputs, outputs } = await listDevices(env.page);
     expect(inputs.map((d) => d.label)).toEqual(['Fake Default Audio Input', 'Fake Audio Input 1', 'Fake Audio Input 2']);

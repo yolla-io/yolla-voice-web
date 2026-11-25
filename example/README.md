@@ -1,6 +1,6 @@
 # Yolla Voice example
 
-A browser softphone built with `@yolla/voice-web-sdk`. Place calls, switch audio devices, mute, hold, send DTMF and inspect call statistics.
+A browser softphone built with `@yolla-io/voice-web-sdk`. Place calls, switch audio devices, mute, hold, send DTMF and inspect call statistics.
 
 ## Run locally
 

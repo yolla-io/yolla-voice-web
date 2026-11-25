@@ -214,7 +214,7 @@ export class VoiceClient {
    * follow it through the delegate. The same `Call` is the first argument of every delegate callback, so a delegate
    * may use it before this promise settles.
    *
-   * Rejects with a `VoiceError`: `call_token_required`/`invalid_token`, `insecure_context`/`unsupported_environment` (checked first, before any network or prompt), `call_in_progress`,
+   * Rejects with a `VoiceError`: `call_token_required`/`invalid_token`, `insecure_context`/`unsupported_environment` (checked before any network or prompt), `call_in_progress`,
    * `microphone_denied`, `cancelled` (the `signal` aborted or `disconnect()` ran), or the platform's/gateway's refusal.
    * Call it from a user gesture.
    */
@@ -321,7 +321,7 @@ export class VoiceClient {
       this.#log.info(() => `call ${token.id} to ${token.to} from ${token.callerID.kind === 'anonymous' ? 'anonymous' : 'verified'}`);
       this.#throwIfAborted(abort);
       try {
-        await this.#mediaFactory.preflight?.();
+        await this.#preflight(abort.signal);
       } catch (error) {
         throw Errors.toVoiceError(error);
       }
@@ -347,6 +347,21 @@ export class VoiceClient {
 
   #throwIfAborted(abort: AbortController): void {
     if (abort.signal.aborted) throw Errors.cancelled();
+  }
+
+  /** The browser cannot dismiss a permission prompt; stop waiting and discard any stream granted afterwards. */
+  async #preflight(signal: AbortSignal): Promise<void> {
+    if (signal.aborted) throw Errors.cancelled();
+    let onAbort: (() => void) | undefined;
+    const cancelled = new Promise<never>((_resolve, reject) => {
+      onAbort = () => reject(Errors.cancelled());
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
+    try {
+      await Promise.race([this.#mediaFactory.preflight?.(), cancelled]);
+    } finally {
+      if (onAbort) signal.removeEventListener('abort', onAbort);
+    }
   }
 
   #platformClient(): APIClient {

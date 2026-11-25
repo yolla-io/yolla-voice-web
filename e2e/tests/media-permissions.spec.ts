@@ -3,7 +3,7 @@
 import { chromium, expect, test } from '@playwright/test';
 
 test('(k) denied microphone: preflight and makeSession reject with microphoneDenied, nothing is left open', async ({ baseURL }, testInfo) => {
-  test.skip(testInfo.project.name !== 'chrome', 'the denial flags are Chromium specific; on Firefox/WebKit use a context with permissions revoked');
+  test.skip(testInfo.project.use.channel !== 'chrome', 'the denial flags are Chromium specific; on Firefox/WebKit use a context with permissions revoked');
   const browser = await chromium.launch({
     channel: 'chrome',
     headless: true,
