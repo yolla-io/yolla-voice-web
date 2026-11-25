@@ -1,5 +1,11 @@
 stages:
-  - test
+  - typecheck
+  - lint
+  - unit
+  - build
+  - package
+  - example
+  - e2e
   - release
 
 default:
@@ -15,17 +21,20 @@ default:
       - .pnpm-store/
 
 typecheck:
-  stage: test
+  stage: typecheck
+  needs: []
   script:
     - pnpm run typecheck
 
 lint:
-  stage: test
+  stage: lint
+  needs: []
   script:
     - pnpm run lint
 
 unit:node22:
-  stage: test
+  stage: unit
+  needs: []
   script:
     - pnpm run coverage --reporter=default --reporter=junit --outputFile.junit=test-results/unit.xml
   artifacts:
@@ -33,13 +42,15 @@ unit:node22:
       junit: test-results/unit.xml
 
 unit:node24:
-  stage: test
+  stage: unit
+  needs: []
   image: node:24-bookworm
   script:
     - pnpm test
 
 build:
-  stage: test
+  stage: build
+  needs: []
   script:
     - unset YOLLA_PLATFORM_API_URL
     - pnpm run build
@@ -49,12 +60,12 @@ build:
       - dist/
 
 .with-build:
-  stage: test
   needs:
     - job: build
       artifacts: true
 
 package:
+  stage: package
   extends: .with-build
   script:
     - pnpm run check:package:dist yolla-io-voice-web-sdk.tgz
@@ -64,11 +75,13 @@ package:
       - yolla-io-voice-web-sdk.tgz
 
 example:
+  stage: example
   extends: .with-build
   script:
     - pnpm run example:check:dist
 
 e2e:
+  stage: e2e
   extends: .with-build
   script:
     - pnpm exec playwright install --with-deps chrome
