@@ -88,8 +88,8 @@ export class Call {
   }
   /**
    * Plays the remote audio (and, best effort, the call tones) through another output device (`null` = default). Rejects
-   * with `audio_output_unsupported` where the browser has no `setSinkId` (Safari, Firefox before 116; see
-   * `VoiceClient.supportsOutputDeviceSelection`) and `audio_output_unavailable` when the device is refused. The choice
+   * with `audio_output_unsupported` where the browser has no `setSinkId` (see `VoiceClient.supportsOutputDeviceSelection`)
+   * and `audio_output_unavailable` when the device is refused. The choice
    * holds for the rest of the call.
    */
   setOutputDevice(deviceId: string | null): Promise<void> {
@@ -99,7 +99,7 @@ export class Call {
   sendDigits(digits: string): Promise<void> {
     return this.#engine.sendDigits(digits);
   }
-  /** Ends the call (cancels it while it is still ringing). Resolves once the request is sent; follow the end through the delegate. */
+  /** Requests hang-up or cancellation before the answer. Use the delegate to detect the end of the call. */
   hangup(): Promise<void> {
     return this.#engine.hangup();
   }

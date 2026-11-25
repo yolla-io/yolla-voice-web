@@ -1,91 +1,60 @@
 # Yolla Voice Web SDK
 
-Add outgoing phone calls to a web app with Yolla Voice. The SDK connects to the Yolla platform and handles SIP signalling, WebRTC audio, call controls, reconnection and call statistics.
+`@yolla-io/voice-web-sdk` lets your web app call phone numbers through Yolla. It handles signalling and WebRTC audio. Use its API to mute, hold, send keypad digits (DTMF), switch audio devices and read call statistics.
 
-## What you need
+[Quick start](#try-a-call-locally) · [Install](#install) · [Complete example](docs/guides/first-call-example.md) · [API reference](docs/api.md)
 
-- A Yolla backend integration that creates a **new call token for each call**. Keep the reseller API key on your server.
-- A browser with WebRTC, microphone access, WebSocket and `fetch`.
-- An HTTPS page, or `http://localhost` for development.
-- Network access to the Yolla platform, its SIP gateway and media servers.
+## Try a call locally
 
-## Install
-
-```sh
-pnpm add @yolla-io/voice-web-sdk
-# or: npm install @yolla-io/voice-web-sdk
-```
-
-The package provides ESM, CommonJS and TypeScript declarations, with no runtime dependencies.
-
-## Place a call
-
-1. Your backend creates a call through the Yolla Server API and returns its `callToken` to the browser over an authenticated connection.
-2. Start `connect()` from the user's call action with that fresh token. The token contains the destination; the SDK does not take a number separately.
-3. Use the delegate to update the UI, and use `client.activeCall` or the returned `Call` for controls.
-
-```ts
-import { VoiceClient, VoiceError } from '@yolla-io/voice-web-sdk';
-
-const client = new VoiceClient({ app: { name: 'MyApp', version: '1.0.0' } });
-
-// Obtain a fresh token from your backend for each call.
-export async function startCall(callToken: string): Promise<void> {
-  try {
-    await client.connect(callToken, {
-      delegate: {
-        callDidStartRinging: () => console.log('Ringing'),
-        callDidConnect: () => console.log('Connected'),
-        callDidFailToConnect: (_call, error) => console.error('Call failed:', error.code),
-        callDidDisconnect: (_call, reason) => console.log('Call ended:', reason),
-        callAudioPlaybackBlocked: (call) => {
-          // Show a button that invokes call.resumeAudio() from a user gesture.
-          console.log('Playback blocked', call);
-        },
-      },
-    });
-  } catch (error) {
-    if (VoiceError.isVoiceError(error)) console.error('Could not start call:', error.code);
-    else throw error;
-  }
-}
-
-export async function hangUp(): Promise<void> {
-  await client.activeCall?.hangup();
-}
-
-// When your app or component is torn down:
-// await client.dispose();
-```
-
-`connect()` resolves after the SIP INVITE is sent, not when the callee answers. Use `callDidConnect` for the answered state. Delegate callbacks can arrive before `connect()` resolves. For mute, hold, DTMF, device selection and cancellation, see the [API reference](docs/api.md).
-
-Browsers may block playback even when a call connects. Handle `callAudioPlaybackBlocked` and call `resumeAudio()` from a button or another user gesture. Fetching the token asynchronously can consume the original user gesture; a separate call action after the token arrives may be needed.
-
-## Run the example
-
-From the repository, with Node.js and pnpm installed:
+Use Node.js 22.12+ on the 22.x line or Node.js 24.x. If `pnpm` is unavailable, run `corepack enable pnpm` first. Run these commands from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm run example
 ```
 
-Open `http://localhost:5173/minimal/` for a first call with the SDK, or `http://localhost:5173/` for the softphone with extra call controls and audio device selection. Both pages use the built local SDK package. See the [example guide](example/README.md) for token setup.
+1. Open [localhost:5173/minimal/](http://localhost:5173/minimal/) or use the port Vite prints.
+2. Enter a number using digits only and click **Get demo token**, or paste a fresh `callToken` from your backend.
+3. Click **Call**, allow microphone access, and use **Hang up** to end the call.
 
-## Documentation
+See the [complete example](docs/guides/first-call-example.md) for the source, demo token requirements and full softphone.
 
-| Guide | Covers |
+## Install
+
+When the package is published to your npm registry, install it in your frontend project.
+
+```sh
+npm install @yolla-io/voice-web-sdk
+# or: pnpm add @yolla-io/voice-web-sdk
+```
+
+To use a build from this checkout, create an npm archive in the SDK repository. Then install the archive in your frontend project.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run check:package yolla-io-voice-web-sdk.tgz
+```
+
+```sh
+npm install /absolute/path/to/yolla-io-voice-web-sdk.tgz
+```
+
+The package ships ESM, CommonJS and TypeScript declarations with no runtime dependencies.
+
+## Find the right guide
+
+| I want to… | Guide |
 | --- | --- |
-| [Getting started](docs/getting-started.md) | Backend token issuance and first call |
-| [API reference](docs/api.md) | Client options, call methods, events and diagnostics |
-| [Call lifecycle](docs/guides/call-lifecycle.md) | Call states, controls, DTMF and reconnection |
-| [Audio devices](docs/guides/audio-devices.md) | Device discovery and microphone or speaker selection |
-| [Errors](docs/guides/errors.md) and [troubleshooting](docs/guides/troubleshooting.md) | Failures and common integration problems |
-| [Browser support](docs/browser-support.md) | Requirements and feature availability |
-| [Development](docs/development.md) | Building and testing the SDK |
-| [Changelog](CHANGELOG.md) | Package changes |
+| Look up an SDK method or event | [API reference](docs/api.md) |
+| Handle ringing, hang-up, mute, hold or DTMF | [Call lifecycle](docs/guides/call-lifecycle.md) |
+| Choose a microphone or speaker | [Audio devices](docs/guides/audio-devices.md) |
+| Understand an SDK error code | [Errors](docs/guides/errors.md) |
+| Fix a failed call or missing audio | [Troubleshooting](docs/guides/troubleshooting.md) |
+| Check browser requirements and optional features | [Browser support](docs/browser-support.md) |
+| Build, test or release the SDK | [Development](docs/development.md) |
+| Understand the SDK internals | [Architecture](docs/architecture.md) |
+| See what changed | [Changelog](CHANGELOG.md) |
 
 ## License
 
-Proprietary software by Yollacalls OÜ. See [package.json](package.json) for the package license designation.
+Copyright © Yollacalls OÜ. The package declares `UNLICENSED`. See the [package metadata](package.json).

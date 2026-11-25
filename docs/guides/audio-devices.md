@@ -21,9 +21,8 @@ async function refreshPickers(): Promise<void> {
 `AudioDevice` is `{ deviceId, label, kind: 'input' | 'output', isDefault }`.
 
 - `listAudioDevices()` never throws. Where `enumerateDevices` is missing, both lists are empty.
-- **Labels are empty until the microphone permission was granted once** on your origin (after the first call, or after any
-  `getUserMedia`). List again after the first call to show names.
-- Ids are stable per origin and browser profile, so you can store the user's choice.
+- Labels may be empty before the browser grants microphone access. Refresh the list after the first call to show device names.
+- You can store the browser device ID for this origin. If the saved device disappears or its ID changes, clear the choice and offer the picker again.
 - `isDefault` marks the `default` pseudo-device where the browser lists one (Chromium); otherwise the first device of its kind.
 - `onAudioDevicesChanged` fires on plug and unplug (`devicechange`). `client.dispose()` removes the listener.
 
@@ -77,16 +76,6 @@ callMicrophoneDidEnd: (call) => {
 
 More detail on each code: [Errors](errors.md).
 
-## Browser differences
+## Speaker availability
 
-Microphone selection needs no special API and works wherever `getUserMedia` accepts a `deviceId`. Speaker selection depends on
-`HTMLMediaElement.setSinkId`:
-
-| Browser | Choose microphone | Choose speaker |
-| --- | --- | --- |
-| Chrome, Edge (Chromium) | yes | yes |
-| Firefox | yes | 116 and later |
-| Safari (macOS, iOS) | yes | no: `audio_output_unsupported`; `supportsOutputDeviceSelection()` is `false`; the speaker follows the system output |
-
-Safari does not list output devices at all (`outputs` is empty). Hide or disable the speaker picker when
-`VoiceClient.supportsOutputDeviceSelection()` is `false`. See also [Browser support](../browser-support.md).
+Hide the picker when `VoiceClient.supportsOutputDeviceSelection()` is `false`. If speaker selection is available but `outputs` is empty, refresh after microphone access is granted. Keep a system-default option for devices that the browser cannot select. See [Browser support](../browser-support.md#optional-features).

@@ -24,8 +24,7 @@ What happens to a call from `connect()` to the end, and what your code sees. Typ
   callDidDisconnect(call, reason, error)
 ```
 
-A call that ends before it was answered ends with `callDidFailToConnect(call, error)` instead of `callDidConnect` and
-`callDidDisconnect`. Exactly one of `callDidFailToConnect` and `callDidDisconnect` is delivered per call.
+Ringing is optional. Once a `Call` exists, it ends with one terminal callback. A refusal or failure before the answer triggers `callDidFailToConnect`. A local cancellation or the end of an answered call triggers `callDidDisconnect`.
 
 | How the call ends | Callback | `endReason` |
 | --- | --- | --- |
@@ -34,7 +33,8 @@ A call that ends before it was answered ends with `callDidFailToConnect(call, er
 | You call `hangup()` while it rings | `callDidDisconnect` | `cancelled` |
 | Reconnect gave up, or the token was rejected mid-call | `callDidDisconnect` with an `error` | `failed` |
 | Busy (SIP 486, 600) | `callDidFailToConnect` | `busy` |
-| No answer (SIP 480, 408, 487) | `callDidFailToConnect` | `noAnswer` |
+| The gateway reports no answer (SIP 480, 408, 487 without a local cancellation) | `callDidFailToConnect` | `noAnswer` |
+| The gateway never responds within the SIP timer | `callDidFailToConnect` with `error.code === 'timeout'` | `failed` |
 | The callee rejected it (SIP 603) | `callDidFailToConnect` | `rejected` |
 | Any other refusal or failure | `callDidFailToConnect` | `failed` |
 
@@ -121,7 +121,7 @@ fires. Show a control and call `call.resumeAudio()` from its click handler. Star
 
 | You want to | Use | Notes |
 | --- | --- | --- |
-| End the call you hold | `call.hangup()` | Cancels while ringing; resolves once the request is sent; wait for the delegate for the end |
+| End a specific call | `call.hangup()` | Cancels an unanswered call or hangs up an answered call. Use `callDidDisconnect` to detect the end |
 | End whatever the client is doing | `client.disconnect()` | Ends the active call, cancels and awaits a pending `connect`, closes the signalling connection. `connect` can be called again once it resolves |
 | Tear down the page or component | `client.dispose()` | `disconnect()` plus releasing the tone player and the page listeners |
 | Cancel before the INVITE | abort the `signal` given to `connect` | `connect` rejects with `cancelled` |
