@@ -1,14 +1,12 @@
-include:
-  - local: .gitlab/release.yml
-
 stages:
-  - check
-  - package
-  - example
-  - e2e
+  - test
   - release
 
 default:
+  image: node:22-bookworm
+  before_script:
+    - corepack enable pnpm
+    - pnpm install --frozen-lockfile --store-dir .pnpm-store
   cache:
     key:
       files:
@@ -16,58 +14,66 @@ default:
     paths:
       - .pnpm-store/
 
-.pnpm-setup: &pnpm-setup
-  - corepack enable pnpm
-  - pnpm install --frozen-lockfile --store-dir .pnpm-store
-
 .check:
-  stage: check
+  stage: test
   script:
-    - *pnpm-setup
-    - pnpm run check
+    - pnpm run typecheck
+    - pnpm run lint
     - pnpm run coverage
+    - pnpm run build
 
 check:node22:
   extends: .check
-  image: node:22
 
 check:node24:
   extends: .check
-  image: node:24
+  image: node:24-bookworm
 
 package:
-  stage: package
-  image: node:22
+  stage: test
   script:
-    - *pnpm-setup
     - unset YOLLA_PLATFORM_API_URL
-    - |
-      archive="yolla-voice-web-sdk-$(node -p "require('./package.json').version").tgz"
-      pnpm run check:package "$archive"
+    - pnpm run check:package yolla-io-voice-web-sdk.tgz
   artifacts:
     expire_in: 1 week
     paths:
-      - yolla-voice-web-sdk-*.tgz
+      - yolla-io-voice-web-sdk.tgz
 
-# The example app (its own Vite + TypeScript project) must type-check and build against the freshly built package.
 example:
-  stage: example
-  image: node:22
+  stage: test
   script:
-    - *pnpm-setup
     - pnpm run example:check
 
-# Use Node's image for Corepack. Playwright installs Chrome and its system dependencies.
 e2e:
-  stage: e2e
-  image: node:22-bookworm
+  stage: test
   script:
-    - *pnpm-setup
     - pnpm exec playwright install --with-deps chrome
     - pnpm run test:e2e
   artifacts:
     when: on_failure
-    paths:
-      - playwright-report/
-      - test-results/
     expire_in: 1 week
+    paths:
+      - test-results/
+
+publish:npm:
+  stage: release
+  before_script:
+    - corepack enable pnpm
+  dependencies:
+    - package
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true" && $NPM_TOKEN'
+  script:
+    - |
+      node --input-type=commonjs <<'JS'
+      const pkg = require('./package.json');
+      const tag = process.env.CI_COMMIT_TAG;
+      if (tag !== 'v' + pkg.version) throw new Error('Release tag must match package.json version.');
+      if (pkg.private === true) throw new Error('Package is marked private. Enable publication in package.json first.');
+      JS
+    - |
+      config="$(mktemp)"
+      trap 'rm -f "$config"' EXIT
+      printf '%s\n' '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > "$config"
+      export NPM_CONFIG_USERCONFIG="$config"
+      pnpm publish ./yolla-io-voice-web-sdk.tgz --registry https://registry.npmjs.org --no-git-checks --ignore-scripts

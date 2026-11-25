@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MediaConfiguration, MediaSession } from '../../../src/media/types';
+import { WebRTCMediaFactory } from '../../../src/media/webrtc-media-session';
 import type { SIPRequest } from '../../../src/sip/message/message';
 import { VoiceError } from '../../../src/voice/error';
 import { FakeTransport } from '../../sip/support/fake-transport';
@@ -7,6 +8,7 @@ import { FixedRandom } from '../../sip/support/fixed-random';
 import { response } from '../../sip/support/test-messages';
 import { ClientEnv, RecordingMediaFactory, callToken } from '../support/client-environment';
 import { FakeMedia } from '../support/fake-media';
+import { FakeMediaStream } from '../../media/support/fake-webrtc';
 import { sleepReal, waitUntil } from '../support/wait';
 
 class Gate {
@@ -81,11 +83,68 @@ describe('connect cancellation (H1, M8)', () => {
     const connect = failure(env.client.connect(callToken(), { signal: abort.signal }));
     await waitUntil(() => factory.preflights === 1);
     abort.abort();
-    factory.preflightGate.open();
     expect((await connect).code).toBe('cancelled');
     expect(env.gateway.devices).toEqual([]);
     expect(factory.preflightCancels).toBeGreaterThan(0);
     expect(env.client.activeCall).toBeUndefined();
+    factory.preflightGate.open();
+  });
+
+  it('disconnect settles before the permission prompt, and a late grant releases its tracks', async () => {
+    let grant!: (stream: MediaStream) => void;
+    const factory = new WebRTCMediaFactory({
+      getUserMedia: () => new Promise((resolve) => { grant = resolve; }),
+    });
+    const env = new ClientEnv({ internals: { mediaFactory: factory } });
+    const connect = failure(env.client.connect(callToken()));
+    await waitUntil(() => grant !== undefined);
+    await env.client.disconnect();
+    expect((await connect).code).toBe('cancelled');
+    expect(env.gateway.devices).toEqual([]);
+    const stream = new FakeMediaStream();
+    grant(stream.asStream);
+    await waitUntil(() => stream.tracks.every((track) => track.stopped));
+  });
+
+  it('a late permission denial after cancellation does not change the result', async () => {
+    let deny!: (reason: unknown) => void;
+    const factory = new WebRTCMediaFactory({
+      getUserMedia: () => new Promise((_resolve, reject) => { deny = reject; }),
+    });
+    const env = new ClientEnv({ internals: { mediaFactory: factory } });
+    const abort = new AbortController();
+    const connect = failure(env.client.connect(callToken(), { signal: abort.signal }));
+    await waitUntil(() => deny !== undefined);
+    abort.abort();
+    expect((await connect).code).toBe('cancelled');
+    deny(Object.assign(new Error('denied'), { name: 'NotAllowedError' }));
+    await sleepReal(0);
+    expect(env.gateway.devices).toEqual([]);
+  });
+
+  it('a new attempt can start while a cancelled permission prompt is still pending', async () => {
+    const grants: Array<(stream: MediaStream) => void> = [];
+    const factory = new WebRTCMediaFactory({
+      getUserMedia: () => new Promise((resolve) => { grants.push(resolve); }),
+    });
+    const env = new ClientEnv({ internals: { mediaFactory: factory } });
+    const firstAbort = new AbortController();
+    const first = failure(env.client.connect(callToken(), { signal: firstAbort.signal }));
+    await waitUntil(() => grants.length === 1);
+    firstAbort.abort();
+    expect((await first).code).toBe('cancelled');
+    const secondAbort = new AbortController();
+    const second = failure(env.client.connect(callToken(), { signal: secondAbort.signal }));
+    await waitUntil(() => grants.length === 2);
+    const firstStream = new FakeMediaStream();
+    grants[0]!(firstStream.asStream);
+    await waitUntil(() => firstStream.tracks.every((track) => track.stopped));
+    secondAbort.abort();
+    expect((await second).code).toBe('cancelled');
+    const secondStream = new FakeMediaStream();
+    grants[1]!(secondStream.asStream);
+    await waitUntil(() => secondStream.tracks.every((track) => track.stopped));
+    expect(env.gateway.devices).toEqual([]);
   });
 
   it('abort during the gateway request stops before the user agent', async () => {

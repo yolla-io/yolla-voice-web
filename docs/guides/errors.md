@@ -4,7 +4,7 @@ Every failure is a `VoiceError` with a stable `code` and a human-readable `messa
 `sipStatus`. A platform HTTP failure carries `requestId` when the server provides one.
 
 ```ts
-import { VoiceError } from '@yolla/voice-web-sdk';
+import { VoiceError } from '@yolla-io/voice-web-sdk';
 
 try {
   await client.connect(token, { delegate });
@@ -28,7 +28,7 @@ try {
 | Code | When it occurs | What to do |
 | --- | --- | --- |
 | `insecure_context` | The page is not served over `https://` or `http://localhost`. Checked before any network request or prompt | Serve the page over HTTPS |
-| `unsupported_environment` | The browser lacks WebRTC, `getUserMedia`, `WebSocket`, `fetch` or Web Audio. The message names the missing piece | Ask the user to use a current browser, see [Browser support](../browser-support.md) |
+| `unsupported_environment` | The browser lacks `RTCPeerConnection`, `getUserMedia`, `WebSocket` or `fetch`. The message names the missing piece | Ask the user to use a current browser, see [Browser support](../browser-support.md) |
 
 ## Arguments and token
 

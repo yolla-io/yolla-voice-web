@@ -1,4 +1,4 @@
-import type { Call, VoiceClient, VoiceClientConfiguration } from '@yolla/voice-web-sdk';
+import type { Call, VoiceClient, VoiceClientConfiguration } from '@yolla-io/voice-web-sdk';
 
 /** The demo backend's token endpoint: `POST` `{ "to": "<digits>" }`, answer `{ "callToken": "…" }`. */
 export const DEMO_BACKEND_TOKEN_URL = 'https://demo.yolla.io/api/calls';

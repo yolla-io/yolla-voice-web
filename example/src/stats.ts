@@ -1,4 +1,4 @@
-import type { CallQualityWarning, CallStats } from '@yolla/voice-web-sdk';
+import type { CallQualityWarning, CallStats } from '@yolla-io/voice-web-sdk';
 import { els } from './dom';
 import { isConnected, state } from './state';
 

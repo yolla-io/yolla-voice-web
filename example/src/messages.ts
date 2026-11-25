@@ -1,4 +1,4 @@
-import { VoiceError, type CallEndReason } from '@yolla/voice-web-sdk';
+import { VoiceError, type CallEndReason } from '@yolla-io/voice-web-sdk';
 
 export const END_REASON: Record<CallEndReason, string> = {
   localHangup: 'You hung up',
