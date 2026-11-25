@@ -71,7 +71,7 @@ pnpm install --frozen-lockfile
 pnpm run example
 ```
 
-Open `http://localhost:5173/`. The example builds and installs the local SDK package and offers calling, audio device selection and call controls. See the [example guide](example/README.md) for token setup.
+Open `http://localhost:5173/minimal/` for a first call with the SDK, or `http://localhost:5173/` for the softphone with extra call controls and audio device selection. Both pages use the built local SDK package. See the [example guide](example/README.md) for token setup.
 
 ## Documentation
 
