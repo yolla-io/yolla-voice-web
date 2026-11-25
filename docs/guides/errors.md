@@ -1,7 +1,6 @@
 # Errors
 
-Every failure is a `VoiceError` with a stable `code` and a human-readable `message`. A SIP refusal carries
-`sipStatus`. A platform HTTP failure carries `requestId` when the server provides one.
+SDK errors use `VoiceError` with a `code` for your application and a human-readable `message` for diagnostics. SIP refusals can include `sipStatus`. Platform HTTP failures can include `requestId` when the server supplies one.
 
 ```ts
 import { VoiceError } from '@yolla-io/voice-web-sdk';
@@ -46,7 +45,7 @@ try {
 | --- | --- | --- |
 | `microphone_denied` | The user refused the permission, or the browser blocks it for this site | Explain why the microphone is needed; see [Troubleshooting](troubleshooting.md#microphone-blocked) |
 | `microphone_unavailable` | No usable microphone: none present, the chosen one is gone, or it is in use elsewhere | Let the user pick another device or close the other app; clear a stored device id |
-| `audio_output_unsupported` | `setOutputDevice` where the browser has no `setSinkId` (Safari, Firefox before 116) | Hide the speaker picker (`VoiceClient.supportsOutputDeviceSelection()`) |
+| `audio_output_unsupported` | `setOutputDevice` where the browser has no `setSinkId` | Use `VoiceClient.supportsOutputDeviceSelection()` to decide whether to show a speaker picker |
 | `audio_output_unavailable` | The chosen speaker is gone or the browser refused it | Offer another speaker or the default (`null`) |
 | `media_failed` | Media could not be set up (for example the gateway's answer was unusable), or a new microphone track could not be put in place | Retry; if it repeats, collect [support details](troubleshooting.md#what-to-send-to-support) |
 | `dtmf_unavailable` | The browser cannot send telephone-event yet, or this call cannot carry it | If the call just connected, wait for audio and try the digit again |

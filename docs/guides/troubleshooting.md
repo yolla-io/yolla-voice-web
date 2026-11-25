@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with the error code: [Errors](errors.md) says what each one means.
+If the SDK reports a code, look it up in [Errors](errors.md). For a call with missing audio, start with the checks below.
 
 ## No sound
 
@@ -10,11 +10,10 @@ Check in this order:
 2. **Autoplay.** If `callAudioPlaybackBlocked` fired, the browser refused to play the remote audio. Show a control and call
    `call.resumeAudio()` from its click. Starting `connect()` from a click normally avoids it.
 3. **Wrong speaker.** If you set `audio.outputDeviceId` or called `setOutputDevice`, the audio goes there. Try `setOutputDevice(null)`
-   (system default). Safari follows the system output only.
+   (system default) if the browser supports speaker selection. Otherwise change the output in the system settings.
 4. **They cannot hear you.** `call.isMuted` and `call.isOnHold` must be `false`. If `callMicrophoneDidEnd` fired, the microphone is
    gone: call `call.setInputDevice(null)` or pick another one. Check the right microphone is selected in the browser and system.
-5. **One-way audio from the network.** `call.stats().media` shows `packetsReceived` and `packetsSent`. If received stays at zero,
-   the media path is blocked, see [Corporate networks](#corporate-networks-and-turn).
+5. **One-way audio.** `call.stats().media` shows `packetsReceived` and `packetsSent` when available. If received stays at zero after the answer, check the media path. See [Corporate networks](#corporate-networks-and-turn).
 6. **Tab or system muted.** Check the browser's tab mute and the system volume.
 
 ## Microphone blocked
@@ -31,8 +30,7 @@ Check in this order:
 
 `network_error` means the platform API (`https://platform.yolla.io/api`) could not be reached from the page.
 
-How to tell: open the browser's developer tools. The network panel shows the failed request (`/v1/gateway` for a new call); a request
-that never gets a response points to the network, not to the SDK.
+Open the browser's developer tools and look for `/v1/gateway` in the Network tab. Check whether the browser received an HTTP response or blocked the request. For a custom API base, check that its CORS policy permits the app's origin and request headers.
 
 Common causes and what to do:
 
@@ -44,15 +42,11 @@ Common causes and what to do:
 
 ## 403 Forbidden: Credit Expired
 
-The gateway refused the call because the account or the destination has no balance left. The SDK reports `sip_403` with
-`sipStatus` 403 and the message `Forbidden: Credit Expired`. It is an account condition, not a bug: top up or use another number.
-No call was made to the destination.
+This SIP response means the gateway refused the call for a credit or billing condition. The SDK can report `sip_403` with `sipStatus` 403 and the message `Forbidden: Credit Expired`. Ask the account owner to check the balance and whether the destination is allowed. The message distinguishes this case from other 403 responses.
 
 ## Autoplay and the user gesture
 
-Browsers allow the microphone prompt and audio playback only after a user gesture. Call `connect()` directly from a click or key
-handler, not after a long chain of timers, and keep the token fetch short. If playback is still blocked, `callAudioPlaybackBlocked`
-tells you; call `call.resumeAudio()` from a click. The call tones also need a gesture to start.
+Call `connect()` directly from a click or key press. If fetching a token first causes the browser to lose that gesture, fetch the token shortly before enabling **Call**. When `callAudioPlaybackBlocked` fires, offer a button that invokes `call.resumeAudio()` from its click handler.
 
 ## Insecure context
 
@@ -84,7 +78,7 @@ Send, without tokens or credentials:
 
 - The SDK version (`SDK_VERSION`) and the browser name and version, and the OS.
 - Whether the page was served over HTTPS or localhost.
-- The `code`, `sipStatus` and `message` of the `VoiceError`, and the order of delegate callbacks.
+- The `code`, `sipStatus`, `requestId` and `message` of the `VoiceError` when available, plus the order of delegate callbacks.
 - `call.callID` (the platform's call id), with the time and time zone of the attempt.
 - `call.stats()` captured near the end for audio problems.
 - Whether the problem reproduces on another network (for example a phone hotspot).

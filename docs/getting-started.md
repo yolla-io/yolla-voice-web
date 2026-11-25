@@ -1,37 +1,38 @@
 # Getting started
 
-Set up token issuance on your backend, then connect from your browser application. For method signatures and configuration, see the [API reference](api.md).
+Use this guide to add a **Call** button to your app. To try a call first, run the [local example](../README.md#try-a-call-locally).
 
 ## Requirements
 
-| Requirement | Why |
-| --- | --- |
-| Secure context (`https://` or `http://localhost`) | Browsers expose the microphone only there. Otherwise `connect` rejects with `insecure_context` |
-| A user gesture around `connect()` (click, key press) | The microphone prompt, audio playback and the call tones are gated on one |
-| A browser with WebRTC, `getUserMedia`, `WebSocket` and `fetch` | Checked up front; a missing piece rejects with `unsupported_environment`. Web Audio is used for local tones when available |
-| A call token for every call, issued by your backend | The SDK never sees your API key |
+- Serve the page over HTTPS or `http://localhost` and allow microphone access. The browser needs WebRTC, WebSocket and `fetch`. See [Browser support](browser-support.md).
+- Make sure the browser can reach the Yolla Client API and the gateway and media servers it returns.
+- Obtain a fresh `callToken` from your backend for every outgoing call attempt.
 
-## The token flow
+## 1. Install the SDK
 
-```
- Your backend ──(1) request a call token──▶ Yolla platform
-      ▲                                          │
-      └──────────────(2) call token──────────────┘
-      │
-      ▼ (3) token over your own authenticated channel
- Your page ──(4) client.connect(token)──▶ SDK ──▶ platform (gateway lookup) ──▶ SIP gateway
+When the package is available in your npm registry, install it into your frontend project.
+
+```sh
+pnpm add @yolla-io/voice-web-sdk
+# or: npm install @yolla-io/voice-web-sdk
 ```
 
-1. When the user starts a call, the page requests a token from your backend.
-2. Your backend obtains a call token from the Yolla platform according to the platform's server API documentation. Authenticate the
-   user, decide whether this user may call this number, and keep the platform API key on the server.
-3. Return the token to the page.
-4. Pass it to `client.connect(token)` immediately. A token is short-lived and single-use; do not cache it or reuse it for a second call.
+The package includes ESM, CommonJS and TypeScript declarations and has zero runtime dependencies. To build and validate an npm archive from this checkout, run these commands in the SDK repository.
 
-The token carries the destination (`to`), the caller id (`cli`) and the call id (`jti`). The SDK reads these claims and sends the
-token to the platform and the gateway as a bearer credential. Follow your backend's number format when requesting a token.
+```sh
+pnpm install --frozen-lockfile
+pnpm run check:package yolla-io-voice-web-sdk.tgz
+```
 
-The endpoint on your backend is yours to design. The page side can be as simple as:
+Then run `pnpm add /absolute/path/to/yolla-io-voice-web-sdk.tgz` in your frontend project.
+
+## 2. Get a call token from your backend
+
+1. The browser submits the destination to an authenticated endpoint on your backend.
+2. Your backend verifies that the user may call the destination and requests a `callToken` through the Yolla Server API. Keep the reseller API key on your backend.
+3. Your backend returns the `callToken` to the browser. The token is short-lived and contains the destination, caller ID and call ID. Request a new one even when retrying the same number. Follow your backend's number format. The gateway expects the destination in the token as digits without a leading `+`.
+
+For example, if your backend implements `POST /api/call-token`, the browser can request a token like this. The endpoint is part of your application.
 
 ```ts
 async function fetchCallToken(to: string): Promise<string> {
@@ -40,89 +41,82 @@ async function fetchCallToken(to: string): Promise<string> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ to }),
   });
-  if (!response.ok) throw new Error(`token request failed: ${response.status}`);
-  const body = (await response.json()) as { callToken: string };
-  return body.callToken;
+
+  if (!response.ok) throw new Error(`Token request failed (${response.status})`);
+  const data: unknown = await response.json();
+  if (typeof data !== 'object' || data === null || !('callToken' in data)
+    || typeof data.callToken !== 'string' || !data.callToken.trim()) {
+    throw new Error('The backend did not return a call token');
+  }
+  return data.callToken;
 }
 ```
-
-## Platform requests from the browser
-
-The Client HTTP API uses `https://platform.yolla.io/api` by default. The SDK appends the paths below and uses the SIP
-WebSocket URL returned by the gateway.
-
-| Method and path | Request body |
-| --- | --- |
-| `POST /v1/gateway` | JSON |
-| `POST /v1/calls/{callId}/stats/interval` | JSON |
-| `POST /v1/calls/{callId}/stats` | JSON |
-| `POST /v1/logs` | `FormData` with `deviceId` and a ZIP in `logs`. Use the browser-generated multipart boundary. The server rejects uploads over 10 MB with `413 payload_too_large`. |
-
-The browser sends `Authorization: Bearer <callToken>` with `credentials: 'omit'`. Preflight allows
-`Authorization`, `Content-Type` and `X-Request-Id`. The platform returns `204` with `Access-Control-Max-Age: 86400`.
-Browser cache limits apply. Client HTTP responses use `Access-Control-Allow-Origin: *` and expose `X-Request-Id`.
-If you set a request ID in your own client, the server echoes it in the response header and in the JSON error envelope.
-The Web SDK includes a returned ID in `VoiceError.requestId` and in its HTTP failure log.
-
-The reseller backend obtains the call token. Keep the reseller key and the Server API routes `/v1/calls`, `/v1/balance`
-and `/v1/pricing` on the backend. The telemetry contract permits the SDK to send statistics and logs with the original
-token after it expires.
-
-## Install
-
-```sh
-pnpm add @yolla-io/voice-web-sdk
-```
-
-The package ships ESM and CJS builds with type declarations and has no runtime dependencies (about 36 KB gzipped).
 
 ## Your first call
 
+Use one `VoiceClient` for the lifetime of the page or component. Fetch the token shortly before the user starts the call. The minimal example uses separate **Get demo token** and **Call** buttons so `connect()` runs directly in a user gesture for microphone access and audio playback. You can use the same approach with your backend.
+
 ```ts
-import { VoiceClient, type Call } from '@yolla-io/voice-web-sdk';
+import { VoiceClient, VoiceError } from '@yolla-io/voice-web-sdk';
 
 const client = new VoiceClient({ app: { name: 'MyApp', version: '1.0.0' } });
 
-export async function startCall(
-  to: string,
-  setStatus: (status: string) => void,
-): Promise<Call> {
+async function startCall(
+  callToken: string,
+  setStatus: (text: string) => void,
+  showResumeAudio: (resume: () => Promise<void>) => void,
+): Promise<void> {
   setStatus('Calling');
-  const token = await fetchCallToken(to);
-  return client.connect(token, {
-    delegate: {
-      callDidStartRinging: () => setStatus('Ringing'),
-      callDidConnect: () => setStatus('Connected'),
-      callIsReconnecting: () => setStatus('Reconnecting'),
-      callDidReconnect: () => setStatus('Connected'),
-      callDidFailToConnect: (_call, error) => setStatus(`Failed: ${error.code}`),
-      callDidDisconnect: (_call, reason) => setStatus(`Ended: ${reason}`),
-    },
-  });
+  try {
+    await client.connect(callToken, {
+      delegate: {
+        callDidStartRinging: () => setStatus('Ringing'),
+        callDidConnect: () => setStatus('Connected'),
+        callDidFailToConnect: (_call, error) => setStatus(`Call failed (${error.code})`),
+        callDidDisconnect: (_call, reason) => setStatus(`Call ended (${reason})`),
+        callAudioPlaybackBlocked: (call) => showResumeAudio(() => call.resumeAudio()),
+      },
+    });
+  } catch (error) {
+    const code = VoiceError.isVoiceError(error) ? error.code : 'unknown';
+    setStatus(code === 'cancelled' ? 'Call cancelled' : `Could not start the call (${code})`);
+  }
 }
 ```
 
-Call `startCall` from your **Call** action with the entered destination and your UI's status handler. Handle a rejected promise
-as a setup error. The promise resolves after the INVITE is sent. Use `callDidConnect` to show that the remote party answered and
-`callDidFailToConnect` to show a refusal or no answer.
+- Call `startCall` from the **Call** click handler with the token you just fetched. Have `setStatus` update the screen. When `showResumeAudio` runs, wire its callback to a **Resume audio** button and handle a rejected retry.
+- `connect()` resolves once the SDK sends the SIP INVITE, the request to start the call. Show **Connected** when `callDidConnect` fires. Setup failures reject `connect()`. Failures after call setup are reported through the delegate.
+- Use `await client.disconnect()` from **Hang up** to end the call or cancel a pending `connect()`. Call `await client.dispose()` when your application or component stops using the client.
 
-Fetching a token is asynchronous and may consume the browser's transient user activation before `connect()` runs. If playback is blocked, use the recovery control described below; depending on the browser, a separate user action to start the call after the token arrives may also be needed.
+See the [minimal example](../example/minimal/main.ts) for the complete page wiring and [Call lifecycle](guides/call-lifecycle.md) for controls and callback order.
 
-Keep the returned `Call` for actions such as `call.hangup()` and `call.setMuted(true)`. If the browser blocks playback, handle
-`callAudioPlaybackBlocked` and offer a button that calls `call.resumeAudio()`. Call `await client.dispose()` when the integration
-is torn down.
+## Platform requests from the browser
 
-Next: [Call lifecycle](guides/call-lifecycle.md), [Audio devices](guides/audio-devices.md), [Errors](guides/errors.md).
+The SDK calls `https://platform.yolla.io/api` in the standard build. It uses the SIP WebSocket URL returned by the gateway lookup.
 
-## Common mistakes
+| Method and path | Purpose |
+| --- | --- |
+| `POST /v1/gateway` | Look up the SIP gateway and ICE servers for the call |
+| `POST /v1/calls/{callId}/stats/interval` | Send periodic call statistics |
+| `POST /v1/calls/{callId}/stats` | Send final call statistics |
+| `POST /v1/logs` | Upload diagnostics when requested by the platform and enabled in the SDK |
 
-| Mistake | Symptom | Fix |
-| --- | --- | --- |
-| Calling `connect()` outside a user gesture | The microphone prompt does not appear or the call is silent; `callAudioPlaybackBlocked` fires | Start from a click handler; call `call.resumeAudio()` from a click |
-| Serving the page over plain `http://` on a non-localhost host | `insecure_context` | Use `https://` or `http://localhost` |
-| Reusing a token | The platform may reject the call (for example `invalid_token`) | Fetch a new token for every call |
-| Fetching the token long before the click | An invalid or expired token error | Fetch it right before `connect()` |
-| A `+` in the number | The gateway rejects the call | Use digits only; the SDK sends the number as written in the token |
-| Putting the platform API key in page code | Credentials leak | Keep it on your backend; the page only ever holds call tokens |
-| Starting a second call on the same client | `call_in_progress` | Wait for `callDidDisconnect` or `callDidFailToConnect`, or call `await client.disconnect()` |
-| Using `instanceof VoiceError` | Fails when two copies of the SDK are loaded | Use `VoiceError.isVoiceError(e)` |
+These calls use `Authorization: Bearer <callToken>` and `credentials: 'omit'`. The platform allows cross-origin requests with the `Authorization`, `Content-Type` and `X-Request-Id` headers and exposes the response `X-Request-Id`. The platform echoes a client-supplied request ID in the response header and error body. The SDK includes the response ID in `VoiceError.requestId` when available.
+
+Statistics and logs may use the original token after it expires. The log upload uses `FormData` with a `deviceId` field and a ZIP in `logs`. The browser generates the multipart boundary. The platform rejects uploads over 10 MB with `413 payload_too_large`.
+
+The platform answers preflight requests with `204` and `Access-Control-Max-Age: 86400`. Browsers may cap the preflight cache lifetime.
+
+Keep the Yolla Server API routes `/v1/calls`, `/v1/balance` and `/v1/pricing` on your backend.
+
+## If the first call fails
+
+| Symptom | What to check |
+| --- | --- |
+| `invalid_token` | Request a fresh `callToken`. Check that your backend issued it for the number you want to call. |
+| `insecure_context` | Open the app over HTTPS or `http://localhost`. |
+| `microphone_denied` | Allow microphone access in the browser's site settings. |
+| `call_in_progress` | Wait for the previous call to end, or call `await client.disconnect()` before retrying. |
+| The call connects but you hear nothing | Watch for `callAudioPlaybackBlocked`, check the selected speaker, and follow the audio troubleshooting steps. |
+
+See [Troubleshooting](guides/troubleshooting.md), [Errors](guides/errors.md), and the [API reference](api.md).

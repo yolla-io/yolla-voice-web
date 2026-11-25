@@ -62,13 +62,13 @@ export interface CallStats {
 export interface CallDelegate {
   /** The gateway is ringing the callee; `earlyMedia` is true when the network supplies the ringback audio. */
   callDidStartRinging?(call: Call, earlyMedia: boolean): void | Promise<void>;
-  /** The callee answered and media is flowing. */
+  /** The callee answered. Audio connectivity and playback can take longer. */
   callDidConnect?(call: Call): void | Promise<void>;
   /** The signalling or media path was lost; the SDK is trying to restore it. */
   callIsReconnecting?(call: Call, error: VoiceError): void | Promise<void>;
   /** The call recovered after `callIsReconnecting`. */
   callDidReconnect?(call: Call): void | Promise<void>;
-  /** The call never connected; `error` says why. */
+  /** The call attempt failed before the answer. */
   callDidFailToConnect?(call: Call, error: VoiceError): void | Promise<void>;
   /** The call ended; `error` is set when it ended abnormally. */
   callDidDisconnect?(call: Call, reason: CallEndReason, error: VoiceError | undefined): void | Promise<void>;
