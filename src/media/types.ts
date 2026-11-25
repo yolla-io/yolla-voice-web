@@ -63,7 +63,7 @@ export type MediaErrorKind =
   | 'microphoneUnavailable'
   /** Replacing the capture track on the running call failed (the old track stays in place). */
   | 'inputSwitchFailed'
-  /** The browser cannot route audio to a chosen output device (`setSinkId` missing: Safari, older Firefox). */
+  /** The browser does not expose `setSinkId` for routing audio to a chosen output device. */
   | 'outputUnsupported'
   /** The chosen output device does not exist any more or may not be used. */
   | 'outputUnavailable';

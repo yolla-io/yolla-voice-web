@@ -143,16 +143,15 @@ export class VoiceClient {
     this.#watchDevices();
   }
 
-  /** Whether `Call.setOutputDevice` can work here (`HTMLMediaElement.setSinkId`: Chromium, Firefox 116+; not Safari). */
+  /** Whether the browser exposes `HTMLMediaElement.setSinkId`. Selecting a particular device may still fail. */
   static supportsOutputDeviceSelection(): boolean {
     return HTMLAudioOutput.supportsSinkId();
   }
 
   /**
-   * The microphones and speakers the browser lists. Labels are empty until the microphone permission was granted once on
-   * this origin (after a first call, or any `getUserMedia`); ids stay stable per origin. `isDefault` marks the `default`
-   * pseudo-device (Chromium) or, where there is none, the first device of the kind. Speakers are listed only where the
-   * browser exposes them (not Safari). Never throws: without `enumerateDevices` both lists are empty.
+   * The microphones and speakers the browser lists. Device IDs are scoped to the origin, and labels may be empty before
+   * microphone access is granted. `isDefault` marks the `default` pseudo-device or the first device of its kind.
+   * Both lists are empty if the browser cannot enumerate devices.
    */
   async listAudioDevices(): Promise<{ inputs: AudioDevice[]; outputs: AudioDevice[] }> {
     const result: { inputs: AudioDevice[]; outputs: AudioDevice[] } = { inputs: [], outputs: [] };

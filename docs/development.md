@@ -27,8 +27,7 @@ pnpm install --frozen-lockfile
 pnpm run check        # typecheck, lint, unit tests, build
 ```
 
-TypeScript is pinned to 6.x because `typescript-eslint` and the declaration bundler do not support 7.x yet. The published package has
-no runtime dependencies.
+Use the TypeScript version in the lockfile so linting and declaration generation match CI. The SDK package has zero runtime dependencies.
 
 ## Scripts
 
@@ -45,9 +44,9 @@ no runtime dependencies.
 | `pnpm run api:update` | Builds and rewrites the API report; run it when you change the public API on purpose, and commit the result |
 | `pnpm run check:package` | Builds, then runs the package checks: the public declarations must not name internal layers (`scripts/check-types.mjs`), the minified and gzipped bundle must stay within the budget (`scripts/check-size.mjs`), the public API must match the committed report `etc/voice-web-sdk.api.md` (API Extractor), `publint` and Are the Types Wrong |
 | `pnpm run test:e2e` | Builds `dist/` and the e2e bundles, then runs the Playwright suite in real Chrome |
-| `pnpm run example` | Builds the SDK, packs it and installs the tarball into the example (`example:install`), starts the example app's Vite dev server on `http://localhost:5173/` |
+| `pnpm run example` | Builds and installs the SDK archive, then starts Vite for both example pages |
 | `pnpm run example:install` | Builds nothing: packs the already built SDK (`pnpm pack`) and reinstalls the tarball into `example/node_modules`; run it after changing the SDK |
-| `pnpm run example:check` | Builds the SDK, then type-checks and builds the example app against it (CI job `example`) |
+| `pnpm run example:check` | Builds the SDK, then type-checks and builds both example pages against it (CI job `example`) |
 
 The GitLab pipeline graph shows separate stages for type checking, linting, unit tests, the SDK build, package validation, the example build and browser E2E.
 Type checking, linting, unit tests and the SDK build can start in parallel. The `unit` job runs the suite with coverage thresholds on the default Node 22 image.
@@ -93,15 +92,14 @@ ESLint runs `typescript-eslint` with type-aware checks. The rules that matter mo
 | `src/common` | Shared clock, event stream, UUID helpers |
 | `test` | Unit tests |
 | `e2e` | Real-browser tests |
-| `example` | Example softphone app: its own Vite + TypeScript project that uses the package by name |
+| `example` | Minimal calling page and full softphone in one Vite and TypeScript project that imports the SDK package |
 | `scripts` | Package checks (`check-types`, `check-size`) and the example packer |
 | `etc` | The committed public API report |
 | `docs` | Documentation |
 
-## Example app
+## Example pages
 
-`pnpm run example`, then open `http://localhost:5173/`. It needs no configuration: the demo credential is a public constant in
-`example/src/demo-credential.ts`. See the [example's README](../example/README.md) for the interface and token settings.
+Run `pnpm run example`. Open `/minimal/` for the first-call example or `/` for the full softphone. In local development, both pages can request tokens from the demo issuer. The public demo credential is in `example/src/demo-credential.ts`. See [example setup and token options](../example/README.md).
 
 The standard build uses `https://platform.yolla.io/api`. To embed another Client API base in both package formats, set
 `YOLLA_PLATFORM_API_URL` when running `pnpm run build`. The same environment variable works with `pnpm run example`, which builds

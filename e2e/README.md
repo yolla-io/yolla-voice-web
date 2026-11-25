@@ -19,10 +19,10 @@ pnpm exec playwright test -g "hold"     # a subset; after changing src/ run: pnp
 
 Requirements:
 
-- **System Google Chrome** (`channel: 'chrome'`). Playwright's bundled browsers are not used and `playwright install` is not needed.
+- **Google Chrome** (`channel: 'chrome'`). Use the system installation or install Chrome with `pnpm exec playwright install chrome`. CI uses `pnpm exec playwright install --with-deps chrome`.
 - **`openssl`** on the path, for the self-signed certificate of the mock `wss://` gateway. Without it the Part 2 specs are skipped with a
   message; Part 1 does not need it.
-- **Node 22 or later.** No extra dependencies: `esbuild` bundles the test entry points and the WebSocket server is hand-rolled
+- **Node.js 22.12+ on the Node 22 line or Node.js 24.** `esbuild` bundles the test entry points and the local WebSocket server lives in
   (`e2e/support/ws-server.ts`).
 
 Chrome starts headless with `--use-fake-ui-for-media-stream`, `--use-fake-device-for-media-stream`,
@@ -44,9 +44,7 @@ Chrome starts headless with `--use-fake-ui-for-media-stream`, `--use-fake-device
 
 ## Other browsers
 
-The tests avoid Chrome-only APIs inside the pages. The Firefox and WebKit projects in `playwright.config.ts` are commented out; to
-use them, run `pnpm exec playwright install firefox webkit`, enable the projects, and adapt the fake-microphone setup (Firefox needs
-preferences; WebKit may need a headed run).
+The current configuration runs Chrome. Running Firefox or WebKit requires adding a Playwright project and configuring a test microphone for that browser. See [Browser support](../docs/browser-support.md) for the runtime features your app should detect.
 
 ## Limits of the suite
 

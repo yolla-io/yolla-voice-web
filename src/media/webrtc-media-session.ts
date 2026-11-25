@@ -27,7 +27,7 @@ export interface AudioOutput {
 type SinkElement = HTMLAudioElement & { setSinkId?: (sinkId: string) => Promise<void> };
 
 export class HTMLAudioOutput implements AudioOutput {
-  /** `HTMLMediaElement.setSinkId` exists in Chromium browsers and recent Firefox (116+); not in Safari. */
+  /** Checks whether the browser exposes `HTMLMediaElement.setSinkId`. */
   static supportsSinkId(): boolean {
     const Ctor = (globalThis as { HTMLMediaElement?: { prototype: object } }).HTMLMediaElement;
     return Ctor !== undefined && typeof (Ctor.prototype as { setSinkId?: unknown }).setSinkId === 'function';
