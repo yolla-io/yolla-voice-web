@@ -1,5 +1,5 @@
 // Debug info for bug reports: state, error codes, numbers and the browser. Never the token, the number or any credential.
-import { SDK_VERSION, VoiceClient } from '@yolla/voice-web-sdk';
+import { SDK_VERSION, VoiceClient } from '@yolla-io/voice-web-sdk';
 import { els } from './dom';
 import { copyText } from './log';
 import { state } from './state';

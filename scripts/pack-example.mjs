@@ -8,6 +8,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const example = join(root, 'example');
 const out = join(example, '.sdk');
 mkdirSync(out, { recursive: true });
-runPnpm(['pack', '--out', join(out, 'yolla-voice-web-sdk.tgz')], { cwd: root });
+runPnpm(['pack', '--out', join(out, 'yolla-io-voice-web-sdk.tgz')], { cwd: root });
 // Reinstall the freshly packed tarball even when its version and filename stayed the same.
 runPnpm(['install', '--no-lockfile', '--force'], { cwd: example });

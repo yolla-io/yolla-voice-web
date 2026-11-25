@@ -1,4 +1,4 @@
-import { VoiceClient, type AudioDevice } from '@yolla/voice-web-sdk';
+import { VoiceClient, type AudioDevice } from '@yolla-io/voice-web-sdk';
 import { els } from './dom';
 import { log } from './log';
 import { errorMessage } from './messages';

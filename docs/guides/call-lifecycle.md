@@ -18,7 +18,6 @@ What happens to a call from `connect()` to the end, and what your code sees. Typ
 ## Event order
 
 ```
-connect() resolves
   callDidStartRinging(call, earlyMedia)
   callDidConnect(call)
   ( callIsReconnecting(call, error)  →  callDidReconnect(call) )*      zero or more times
@@ -32,7 +31,7 @@ A call that ends before it was answered ends with `callDidFailToConnect(call, er
 | --- | --- | --- |
 | The callee hangs up after answering | `callDidDisconnect` | `remoteHangup` |
 | You call `hangup()` after the answer | `callDidDisconnect` | `localHangup` |
-| You call `hangup()` or abort `signal` while it rings | `callDidDisconnect` | `cancelled` |
+| You call `hangup()` while it rings | `callDidDisconnect` | `cancelled` |
 | Reconnect gave up, or the token was rejected mid-call | `callDidDisconnect` with an `error` | `failed` |
 | Busy (SIP 486, 600) | `callDidFailToConnect` | `busy` |
 | No answer (SIP 480, 408, 487) | `callDidFailToConnect` | `noAnswer` |
@@ -44,6 +43,8 @@ microphone, network error, a REGISTER refusal and so on. See [Errors](errors.md)
 
 Callbacks may fire before `connect()` settles, because the `Call` is already usable by the delegate. Every callback receives the
 `Call`; an exception or rejected promise inside one is logged and does not affect the call.
+The abort signal only applies while `connect()` is pending. Once it resolves, use `call.hangup()` to cancel a ringing call.
+An outstanding browser microphone permission prompt cannot be dismissed by the SDK. Aborting or calling `disconnect()` while it is open completes without waiting for the prompt. If permission is granted later, the SDK releases the microphone immediately.
 
 ## Early media and ringback
 

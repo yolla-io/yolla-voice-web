@@ -8,7 +8,7 @@ Set up token issuance on your backend, then connect from your browser applicatio
 | --- | --- |
 | Secure context (`https://` or `http://localhost`) | Browsers expose the microphone only there. Otherwise `connect` rejects with `insecure_context` |
 | A user gesture around `connect()` (click, key press) | The microphone prompt, audio playback and the call tones are gated on one |
-| A browser with WebRTC, `getUserMedia`, `WebSocket`, `fetch` and Web Audio | Checked up front; a missing piece rejects with `unsupported_environment` |
+| A browser with WebRTC, `getUserMedia`, `WebSocket` and `fetch` | Checked up front; a missing piece rejects with `unsupported_environment`. Web Audio is used for local tones when available |
 | A call token for every call, issued by your backend | The SDK never sees your API key |
 
 ## The token flow
@@ -71,7 +71,7 @@ token after it expires.
 ## Install
 
 ```sh
-pnpm add @yolla/voice-web-sdk
+pnpm add @yolla-io/voice-web-sdk
 ```
 
 The package ships ESM and CJS builds with type declarations and has no runtime dependencies (about 36 KB gzipped).
@@ -79,7 +79,7 @@ The package ships ESM and CJS builds with type declarations and has no runtime d
 ## Your first call
 
 ```ts
-import { VoiceClient, type Call } from '@yolla/voice-web-sdk';
+import { VoiceClient, type Call } from '@yolla-io/voice-web-sdk';
 
 const client = new VoiceClient({ app: { name: 'MyApp', version: '1.0.0' } });
 
@@ -105,6 +105,8 @@ export async function startCall(
 Call `startCall` from your **Call** action with the entered destination and your UI's status handler. Handle a rejected promise
 as a setup error. The promise resolves after the INVITE is sent. Use `callDidConnect` to show that the remote party answered and
 `callDidFailToConnect` to show a refusal or no answer.
+
+Fetching a token is asynchronous and may consume the browser's transient user activation before `connect()` runs. If playback is blocked, use the recovery control described below; depending on the browser, a separate user action to start the call after the token arrives may also be needed.
 
 Keep the returned `Call` for actions such as `call.hangup()` and `call.setMuted(true)`. If the browser blocks playback, handle
 `callAudioPlaybackBlocked` and offer a button that calls `call.resumeAudio()`. Call `await client.dispose()` when the integration
