@@ -24,27 +24,28 @@ src/index.ts  ──exports──▶  src/voice            public API, call engi
 
 ## Data flow of a call
 
-1. **Environment and token.** `connect` checks the environment (secure context and required APIs), then parses the token. Only `jti`,
+1. **Token and environment.** `connect` parses and validates the token, then checks the environment (secure context and required APIs). Only `jti`,
    `to` and `cli` are read; the signature and expiry are not checked and the token is neither refreshed nor cached. Malformed claims reject with
    `invalid_token` naming the claim. `jti` and `to` must be valid SIP user characters; this is checked before any network request or
    microphone prompt.
-2. **Gateway lookup.** `POST {platformURL}/v1/gateway` with the token as a bearer credential: a JSON body with the device id
+2. **Microphone check**, before network activity. Cancellation stops waiting for a browser permission prompt and releases any stream granted later.
+3. **Gateway lookup.** `POST {platformURL}/v1/gateway` with the token as a bearer credential: a JSON body with the device id
    (`urn:uuid:<instance>`), device and app descriptions and the SDK name and version. The answer carries the WebSocket URL, the SIP
    domain and URI, and ICE servers. The request has a 15 second timeout and is retried (up to two extra attempts) on 408, 429, 500,
    502, 503, 504 and dropped connections. It is not cached: every call asks again. A platform error envelope becomes
    `VoiceError(code, message)`; without an envelope `401` becomes `invalid_token`, anything else `http_<status>`; a network failure becomes
    `network_error`.
-3. **Microphone check**, then the WebSocket (subprotocol `sip`), then **REGISTER** (`From`/`To` `sip:<jti>@<domain>`, `Contact` with
+4. **Signalling.** The WebSocket (subprotocol `sip`), then **REGISTER** (`From`/`To` `sip:<jti>@<domain>`, `Contact` with
    `+sip.instance`, `Expires: 600`). The INVITE goes out only after REGISTER succeeds; a refused REGISTER ends the attempt with
    `sip_<status>`.
-4. **Offer.** `createOffer`, waiting for full ICE gathering (3 second cap), then the **INVITE** to `sip:<to>@<domain>` with the token in
+5. **Offer.** `createOffer`, waiting for full ICE gathering (3 second cap), then the **INVITE** to `sip:<to>@<domain>` with the token in
    `Authorization: Bearer`, a `Contact` with `+sip.instance` and an `application/sdp` body.
-5. **Answers.** 18x without SDP: ringing, local ringback. 18x with SDP: early media (applied as a provisional answer); silent early media
+6. **Answers.** 18x without SDP: ringing, local ringback. 18x with SDP: early media (applied as a provisional answer); silent early media
    falls back to local ringback after 1.5 seconds (polled every 500 ms). 200: the answer is applied, ACK is sent, the call is connected.
    Final errors map to `busy` (486, 600), `noAnswer` (480, 408, 487), `rejected` (603) or `failed`.
-6. **During the call.** Hold is a re-INVITE (`sendonly`) with the microphone silenced. Reconnect is an ICE-restart re-INVITE.
+7. **During the call.** Hold is a re-INVITE (`sendonly`) with the microphone silenced. Reconnect is an ICE-restart re-INVITE.
    Hold, resume and restart run strictly one after another; an incoming re-INVITE that collides gets `491`.
-7. **End.** BYE or CANCEL, media closed, tones, delegate callback, final statistics. One user agent serves one call and its socket is
+8. **End.** BYE or CANCEL, media closed, tones, delegate callback, final statistics. One user agent serves one call and its socket is
    closed when the call ends.
 
 ## Wire rules
@@ -55,7 +56,7 @@ These are easy to break and the platform depends on them.
   never rewrites it.
 - **Bundle restoration.** The gateway (FreeSWITCH) answers a bundled offer without `a=group:BUNDLE` and `a=mid`. The SDK restores them
   before `setRemoteDescription`.
-- **Opus only.** Other codecs (`g722`, `pcmu`, `pcma`, `cn`, `red`) are removed from the offer; telephone-event stays for DTMF.
+- **Codec preference.** The SDK prefers Opus and telephone-event for DTMF. If codec capability discovery or `setCodecPreferences` is unavailable or fails, it leaves the browser's codec preferences unchanged.
 - **Full ICE gathering before the INVITE.** No trickle ICE.
 - **REGISTER before INVITE**, with the token as Bearer credential. A `401` or `407` is final: the token is never refreshed.
 - **Token on the INVITE.** The gateway checks the token only on the initial INVITE; requests inside the dialog (re-INVITE, BYE, ACK) are

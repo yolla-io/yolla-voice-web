@@ -24,4 +24,4 @@ example/.env.local
 example/.sdk/
 example/pnpm-lock.yaml
 .pnpm-store/
-/yolla-voice-web-sdk-*.tgz
+/yolla-io-voice-web-sdk.tgz

@@ -1,5 +1,5 @@
 // The SDK integration: build a VoiceClient from the page's settings, connect() from the click, react to the CallDelegate.
-import { VoiceClient, VoiceError, type CallDelegate, type CallEndReason } from '@yolla/voice-web-sdk';
+import { VoiceClient, VoiceError, type CallDelegate, type CallEndReason } from '@yolla-io/voice-web-sdk';
 import { els } from './dom';
 import { refreshDevices } from './devices';
 import { log } from './log';

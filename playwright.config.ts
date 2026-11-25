@@ -23,20 +23,5 @@ export default defineConfig({
     reuseExistingServer: false,
     env: { E2E_PORT: String(PORT) },
   },
-  use: { baseURL: `http://localhost:${PORT}`, headless: true },
-  projects: [
-    {
-      name: 'chrome',
-      use: { channel: 'chrome', launchOptions: { args: chromeArgs } },
-    },
-    // Firefox and WebKit: the tests are written to run there too, but Playwright's own browsers cannot be installed on
-    // this machine (Ubuntu 20.04, `playwright install` unsupported). On a supported host enable them after
-    // `npx playwright install firefox webkit`. Firefox needs prefs instead of Chrome flags for the fake microphone:
-    //   {
-    //     name: 'firefox',
-    //     use: { browserName: 'firefox', launchOptions: { firefoxUserPrefs: {
-    //       'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } } },
-    //   },
-    //   { name: 'webkit', use: { browserName: 'webkit' } },   // fake media: no flags; getUserMedia may need a headed run
-  ],
+  use: { baseURL: `http://localhost:${PORT}`, headless: true, channel: 'chrome', launchOptions: { args: chromeArgs } },
 });

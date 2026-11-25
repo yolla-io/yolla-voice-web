@@ -2,10 +2,8 @@
 
 ## What the SDK needs
 
-`RTCPeerConnection` (with `RTCRtpTransceiver.setCodecPreferences`), `navigator.mediaDevices.getUserMedia`, `WebSocket`, `fetch` and
-Web Audio, in a secure context (`https://` or `http://localhost`). If a piece is missing, `connect` rejects with
-`unsupported_environment` before anything is sent; on an insecure page it rejects with `insecure_context`. These are available in
-current Chrome, Edge, Firefox and Safari.
+`RTCPeerConnection`, `navigator.mediaDevices.getUserMedia`, `WebSocket` and `fetch`, in a secure context (`https://` or `http://localhost`). If one of these APIs is missing, `connect` rejects with
+`unsupported_environment` before anything is sent; on an insecure page it rejects with `insecure_context`. Web Audio is used for local tones when available. The SDK uses `RTCRtpTransceiver.setCodecPreferences` when available, but does not require it.
 
 ## How features behave per browser
 
@@ -19,7 +17,7 @@ current Chrome, Edge, Firefox and Safari.
 
 ## Notes
 
-- **Codec.** The SDK offers Opus (and telephone-event for DTMF); there is no fallback codec.
+- **Codec.** The SDK prefers Opus (and telephone-event for DTMF). If codec preferences cannot be set, the browser's default offer is used.
 - **Microphone labels.** `listAudioDevices()` returns empty labels until the microphone permission was granted once on the origin, in
   every browser. List again after the first call to show names.
 - **Speaker picker.** Hide it when `VoiceClient.supportsOutputDeviceSelection()` is `false`.

@@ -11,7 +11,7 @@ First release.
 
 - Outgoing calls from a web page with a per-call token: `VoiceClient.connect`, `Call` and `CallDelegate`. The SDK registers, sends the
   INVITE, handles early media and ringback, and reports the call through the delegate.
-- Call control: mute, hold and resume, DTMF, hang up, and cancel while ringing (`call.hangup()` or an `AbortSignal` given to `connect`).
+- Call control: mute, hold and resume, DTMF, hang up, and cancel while ringing with `call.hangup()`. An `AbortSignal` can cancel a pending `connect`.
 - Automatic reconnect with an ICE restart after network changes, with `callIsReconnecting` and `callDidReconnect`.
 - Call tones synthesized in the browser: ringback, busy, reorder, no answer, end and reconnecting.
 - Audio devices: `VoiceClient.listAudioDevices()`, `VoiceClient.supportsOutputDeviceSelection()`, the `audio` configuration,
@@ -26,6 +26,10 @@ First release.
 - Typed `VoiceError` with stable codes, platform request IDs when available and `VoiceError.isVoiceError()`.
 - ESM and CJS builds with type declarations, no runtime dependencies, about 36 KB gzipped.
 - An example softphone app (`example/`) and documentation under `docs/`.
+
+### Fixed
+
+- Cancelling a pending connection no longer waits for the browser's microphone permission prompt. A microphone granted after cancellation is released.
 
 ### Security
 

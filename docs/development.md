@@ -49,8 +49,9 @@ no runtime dependencies.
 | `pnpm run example:install` | Builds nothing: packs the already built SDK (`pnpm pack`) and reinstalls the tarball into `example/node_modules`; run it after changing the SDK |
 | `pnpm run example:check` | Builds the SDK, then type-checks and builds the example app against it (CI job `example`) |
 
-CI runs `check` and `coverage` on Node 22 and 24. It also validates the package, builds the example and runs Chrome E2E.
-The package job keeps the validated npm tarball as a CI artifact. `prepublishOnly` runs `check` and `check:package`.
+CI runs typecheck, lint, coverage (including unit tests) and build on Node 22 and 24. Package validation, the example build and
+browser E2E run in parallel with those checks. The package job keeps the validated npm tarball as a CI artifact. `prepublishOnly`
+runs `check` and `check:package`.
 
 ## Unit tests
 
@@ -112,7 +113,7 @@ and installs an SDK archive before launching the app.
 3. Configure `NPM_TOKEN` as a masked, protected GitLab CI/CD variable with permission to publish the package.
 4. Push a protected tag matching the manifest version, such as `v0.0.1`.
 
-The [GitLab release job](../.gitlab/release.yml) runs after CI checks and publishes the production tarball from the package job
+The [GitLab release job](../.gitlab-ci.yml) runs after CI checks and publishes the production tarball from the package job
 to the npm registry with pnpm. To save a validated archive locally, pass a filename to `pnpm run check:package`.
 
 ## Contribution notes
