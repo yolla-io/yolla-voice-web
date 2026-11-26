@@ -1,4 +1,4 @@
-import { VoiceClient, VoiceError, type Call, type CallDelegate } from '@yolla-io/voice-web-sdk';
+import { VoiceClient, VoiceError, type Call, type CallDelegate } from '@yolla-io/yolla-voice-web';
 import { fetchDemoToken } from '../src/demo-token';
 
 const client = new VoiceClient({ app: { name: 'Yolla Web Minimal Example', version: '1.0.0' } });

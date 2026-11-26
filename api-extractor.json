@@ -6,7 +6,7 @@
   "compiler": { "tsconfigFilePath": "<projectFolder>/tsconfig.json", "skipLibCheck": true },
   "apiReport": {
     "enabled": true,
-    "reportFileName": "voice-web-sdk.api.md",
+    "reportFileName": "yolla-voice-web.api.md",
     "reportFolder": "<projectFolder>/etc/",
     "reportTempFolder": "<projectFolder>/temp/"
   },

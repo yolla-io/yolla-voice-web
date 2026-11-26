@@ -26,7 +26,7 @@ Use the TypeScript version in the lockfile so linting and declaration generation
 | `pnpm run coverage` | Unit tests with V8 coverage; enforces the thresholds in `vitest.config.ts` |
 | `pnpm run check` | `typecheck`, `lint`, `test` and `build` |
 | `pnpm run api:update` | Builds and rewrites the API report; run it when you change the public API on purpose, and commit the result |
-| `pnpm run check:package` | Builds, then runs the package checks: the public declarations must not name internal layers (`scripts/check-types.mjs`), the minified and gzipped bundle must stay within the budget (`scripts/check-size.mjs`), the public API must match the committed report `etc/voice-web-sdk.api.md` (API Extractor), `publint` and Are the Types Wrong |
+| `pnpm run check:package` | Builds, then runs the package checks: the public declarations must not name internal layers (`scripts/check-types.mjs`), the minified and gzipped bundle must stay within the budget (`scripts/check-size.mjs`), the public API must match the committed report `etc/yolla-voice-web.api.md` (API Extractor), `publint` and Are the Types Wrong |
 | `pnpm run test:e2e` | Builds `dist/` and the e2e bundles, then runs the Playwright suite in real Chrome |
 | `pnpm run example` | Builds and installs the SDK archive, then starts Vite for both example pages |
 | `pnpm run example:install` | Builds nothing: packs the already built SDK (`pnpm pack`) and reinstalls the tarball into `example/node_modules`; run it after changing the SDK |

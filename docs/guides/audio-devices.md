@@ -6,7 +6,7 @@ client configuration and `Call` methods; you never touch the media element yours
 ## List devices
 
 ```ts
-import { VoiceClient } from '@yolla-io/voice-web-sdk';
+import { VoiceClient } from '@yolla-io/yolla-voice-web';
 
 const client = new VoiceClient({ onAudioDevicesChanged: () => void refreshPickers() });
 
