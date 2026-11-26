@@ -128,8 +128,8 @@ To save a validated archive locally, pass a file name to `pnpm run check:package
 | --- | --- |
 | GitHub | The repository `yolla-io/yolla-voice-web`. A fine-grained token for it with **Contents** and **Workflows**: read and write |
 | GitLab | **Settings → CI/CD → Variables**: `GITHUB_MIRROR_TOKEN` = the GitHub token, masked and protected |
-| npm | The `@yolla-io` organization. A granular access token with read and write access to `@yolla-io`, stored as the GitHub repository secret `NPM_TOKEN` (**Settings → Secrets and variables → Actions**) |
-| npm, optional later | Trusted publishing instead of the token: package **Settings → Trusted publishing → GitHub Actions**: owner `yolla-io`, repository `yolla-voice-web`, workflow `release.yml`. Then delete the `NPM_TOKEN` secret |
+| npm, first version | A granular access token with read and write access to `@yolla-io`, stored as the GitHub repository secret `NPM_TOKEN` (**Settings → Secrets and variables → Actions**). npm lets a token only stage a version: after the workflow ran, approve it on npmjs.com (package → **Staged packages → Approve**, with 2FA) |
+| npm, then | Trusted publishing: package **Settings → Trusted publishing → GitHub Actions**: owner `yolla-io`, repository `yolla-voice-web`, workflow `release.yml`. Delete the `NPM_TOKEN` secret. Later versions are published directly, with no approval step |
 
 Do not commit in GitHub: the `github` job force-pushes `main` and replaces it. `package.json` (`repository`) and
 [CHANGELOG.md](../CHANGELOG.md) name the GitHub repository; npm provenance requires `repository.url` to match it.
