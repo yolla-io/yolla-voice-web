@@ -67,7 +67,7 @@ Whether the platform's TURN servers are reachable from a given corporate network
 ## The SDK's log
 
 The SDK keeps a log in memory only (lost on page reload). It is not readable by the application or exposed through the API. After a
-call the SDK sends it to the platform's support tooling when the platform asks for it; `uploadLogs: false` turns that off. In
+call the SDK sends it to the platform's support tooling when the platform asks for it. In
 the demo, the **copy debug info** button collects what the page can know (the SDK version, the browser, the call state, the
 statistics) without tokens. For your own app, record the delegate callbacks and `VoiceError` fields yourself.
 

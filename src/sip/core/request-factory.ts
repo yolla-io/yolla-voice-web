@@ -1,3 +1,12 @@
+//
+// Copyright (c) 2026 Yolla Calls International OÜ. All rights reserved.
+// Author: Yuriy Korolik
+//
+// This file is part of the Yolla Voice SDK, proprietary software of Yolla Calls International OÜ.
+// It may be used, copied, modified or distributed only under a commercial license
+// agreement with Yolla Calls International OÜ. See the LICENSE file in the repository root.
+//
+
 import { SIPParameters } from '../message/params';
 import { MAX_FORWARDS, Method, SIPRequest } from '../message/message';
 import { CSeq, NameAddr, SIPURI, Via } from '../message/uri';

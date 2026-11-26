@@ -38,7 +38,6 @@ The constructor also accepts no arguments. It opens nothing and sends nothing; t
 | --- | --- | --- | --- |
 | `app` | `{ name?, version?, build?, bundleId? }` | host name (`WebApp` if unknown), version `0` | Describes your app in the SIP `User-Agent` and in the platform's device record (`bundleId` defaults to the host name) |
 | `audio` | `{ inputDeviceId?, outputDeviceId? }` | system defaults | Devices for the next calls. A microphone that no longer exists is replaced by the system default (`call.inputDeviceId` is then `null`). An output device the browser cannot select is logged and ignored |
-| `uploadLogs` | `boolean` | `true` | Send the SDK's diagnostic log to the platform after a call when the platform asks for it (see [Privacy](#privacy)); `false` never sends it |
 | `onAudioDevicesChanged` | `() => void` | none | A device was plugged in or removed (`devicechange`); refresh your pickers. Removed by `dispose()`. An exception thrown here is logged |
 
 ### `connect(callToken, options?) → Promise<Call>`
@@ -200,4 +199,4 @@ The SDK's diagnostic log is kept in memory only (this page session; about 250 00
 other secrets masked, and the application cannot read it. Each call starts a fresh log. When the platform asks for it
 (`sendLogsAfterCall` in the gateway answer), the SDK sends that call's log after the call, as one zip with the call token as bearer
 and the device id, to `POST /v1/logs`. It contains the dialled number, network addresses and the browser model. A failed upload is
-not retried. Pass `uploadLogs: false` in the configuration to never send it.
+not retried. Whether a call's log is sent is the platform's decision; the app cannot change it.

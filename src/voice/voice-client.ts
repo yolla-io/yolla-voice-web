@@ -1,3 +1,12 @@
+//
+// Copyright (c) 2026 Yolla Calls International OÜ. All rights reserved.
+// Author: Yuriy Korolik
+//
+// This file is part of the Yolla Voice SDK, proprietary software of Yolla Calls International OÜ.
+// It may be used, copied, modified or distributed only under a commercial license
+// agreement with Yolla Calls International OÜ. See the LICENSE file in the repository root.
+//
+
 import { type Clock, SystemClock } from '../common/clock';
 import type { MediaSessionFactory } from '../media';
 import { makeMediaConfiguration } from '../media';
@@ -51,11 +60,6 @@ export interface VoiceClientConfiguration {
    * `listAudioDevices()`. Removed by `dispose()`. An exception thrown here is logged.
    */
   onAudioDevicesChanged?: () => void;
-  /**
-   * Send the SDK's diagnostic log to the platform after a call, when the platform asks for it (`POST /v1/logs`). The log is kept in memory for the page session only and has secrets masked, but it does
-   * contain dialled numbers, network addresses and the browser model. Default `true`; `false` never sends it.
-   */
-  uploadLogs?: boolean;
 }
 
 /** Options of one `VoiceClient.connect` call. */
@@ -614,7 +618,7 @@ export class VoiceClient {
       .then(async () => {
         if (this.#current?.call === call) this.#current = undefined;
         await this.#stopUserAgent(ua);
-        if (gateway.sendLogsAfterCall && this.#configuration.uploadLogs !== false) this.#uploadLogs(token.raw);
+        if (gateway.sendLogsAfterCall) this.#uploadLogs(token.raw); // the platform decides, as on iOS
       })
       .catch((error: unknown) => this.#log.warning(() => `stopping the user agent failed: ${String(error)}`));
     return call;

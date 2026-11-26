@@ -1,3 +1,12 @@
+//
+// Copyright (c) 2026 Yolla Calls International OÜ. All rights reserved.
+// Author: Yuriy Korolik
+//
+// This file is part of the Yolla Voice SDK, proprietary software of Yolla Calls International OÜ.
+// It may be used, copied, modified or distributed only under a commercial license
+// agreement with Yolla Calls International OÜ. See the LICENSE file in the repository root.
+//
+
 // Maps lower-layer failures and SDK conditions to `VoiceError`. Internal: it is not exported from the package, so
 // the SIP and media types it names never reach the public declarations.
 import { SIPError, SIPReason } from '../sip';

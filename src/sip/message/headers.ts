@@ -1,3 +1,12 @@
+//
+// Copyright (c) 2026 Yolla Calls International OÜ. All rights reserved.
+// Author: Yuriy Korolik
+//
+// This file is part of the Yolla Voice SDK, proprietary software of Yolla Calls International OÜ.
+// It may be used, copied, modified or distributed only under a commercial license
+// agreement with Yolla Calls International OÜ. See the LICENSE file in the repository root.
+//
+
 /** Compact forms (RFC 3261 §7.3.3) of the headers the SDK reads. */
 const COMPACT: Record<string, string> = { v: 'Via', f: 'From', t: 'To', i: 'Call-ID', m: 'Contact', l: 'Content-Length', c: 'Content-Type' };
 

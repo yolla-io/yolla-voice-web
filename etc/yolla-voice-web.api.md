@@ -136,7 +136,6 @@ export interface VoiceClientConfiguration {
         outputDeviceId?: string;
     };
     onAudioDevicesChanged?: () => void;
-    uploadLogs?: boolean;
 }
 
 // @public
