@@ -98,6 +98,7 @@ resumeButton.onclick = async () => {
 if (import.meta.env.DEV) {
   const demoForm = document.querySelector<HTMLFormElement>('#demo-form')!;
   const number = document.querySelector<HTMLInputElement>('#number')!;
+  const credential = document.querySelector<HTMLInputElement>('#credential')!; // typed in, never stored
   demoForm.hidden = false;
   demoForm.onsubmit = async (event) => {
     event.preventDefault();
@@ -107,7 +108,7 @@ if (import.meta.env.DEV) {
     status.textContent = 'Requesting a demo token…';
     updateControls();
     try {
-      token.value = await fetchDemoToken(number.value, '/demo-token');
+      token.value = await fetchDemoToken(number.value, '/demo-token', credential.value.trim());
       status.textContent = 'Token ready. Click Call to start.';
     } catch (error) {
       status.textContent = `Could not get a demo token (${errorDetail(error)})`;

@@ -54,6 +54,8 @@ export const els = {
   srcNote: byId('srcNote'),
   urlBox: byId('urlBox'),
   tokenUrl: byId<HTMLInputElement>('tokenUrl'),
+  credentialBox: byId('credentialBox'),
+  tokenCredential: byId<HTMLInputElement>('tokenCredential'),
   // activity log
   log: byId('log'),
   logEmpty: byId('logEmpty'),
@@ -66,7 +68,7 @@ export const els = {
 
 /** The inputs that are read when a call starts: locked while a call is live. */
 export const lockedDuringCall: readonly (HTMLInputElement | HTMLTextAreaElement)[] = [
-  els.number, els.token, els.tokenUrl, els.srcNumber, els.srcPaste,
+  els.number, els.token, els.tokenUrl, els.tokenCredential, els.srcNumber, els.srcPaste,
 ];
 
 /** localStorage may throw (blocked, private mode): every access goes through these. */

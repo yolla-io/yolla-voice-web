@@ -142,9 +142,14 @@
         <div class="field" id="urlBox">
           <label for="tokenUrl">Custom token URL (optional)</label>
           <input class="text-input mono" id="tokenUrl" type="text" inputmode="url" spellcheck="false" autocomplete="off" aria-describedby="urlHint">
-          <span class="hint" id="urlHint">Before each call the page sends <code>POST &lt;url&gt;</code> with <code>{"to": "&lt;number&gt;"}</code> and expects <code>{"callToken": "…"}</code>. The demo credential is added as the bearer.</span>
+          <span class="hint" id="urlHint">Before each call the page sends <code>POST &lt;url&gt;</code> with <code>{"to": "&lt;number&gt;"}</code> and expects <code>{"callToken": "…"}</code>, with the credential below as the bearer.</span>
         </div>
-        <p class="hint" id="srcNote">Settings are kept in this browser (localStorage). A production app keeps no credential in the page and gets its tokens from its own backend.</p>
+        <div class="field" id="credentialBox">
+          <label for="tokenCredential">Credential</label>
+          <input class="text-input mono" id="tokenCredential" type="password" spellcheck="false" autocomplete="off" aria-describedby="credentialHint">
+          <span class="hint" id="credentialHint">The token server's bearer credential. Kept only in this page until you reload it; never stored or logged.</span>
+        </div>
+        <p class="hint" id="srcNote">The token URL is kept in this browser (localStorage), the credential is not. A production app keeps no credential in the page and gets its tokens from its own backend.</p>
       </div>
     </details>
   </div>

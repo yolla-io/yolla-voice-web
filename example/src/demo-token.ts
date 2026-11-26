@@ -1,4 +1,3 @@
-import { DEMO_CREDENTIAL } from './demo-credential';
 import { DemoTokenError } from './messages';
 
 interface DemoBackendAnswer {
@@ -7,13 +6,20 @@ interface DemoBackendAnswer {
   error?: { code?: unknown; message?: unknown };
 }
 
-/** Asks the token URL for a call token for `to`. Throws a `DemoTokenError`. */
-export async function fetchDemoToken(to: string, url: string): Promise<string> {
+/**
+ * Asks the token URL for a call token for `to`, authorised by `credential` (the demo backend's bearer, typed in by the user;
+ * it is never stored or logged). Throws a `DemoTokenError`.
+ */
+export async function fetchDemoToken(to: string, url: string, credential: string): Promise<string> {
+  if (credential === '') {
+    throw new DemoTokenError('demo_credential_required', 'no credential', 'Enter the token server credential',
+      'Paste the bearer credential of the token server into the Credential field. It is kept only in this page until you reload it.');
+  }
   let response: Response;
   try {
     response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${DEMO_CREDENTIAL}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` },
       body: JSON.stringify({ to }),
       credentials: 'omit',
     });
@@ -28,7 +34,7 @@ export async function fetchDemoToken(to: string, url: string): Promise<string> {
   const status = response.status;
   if (status === 401 || status === 403) {
     throw new DemoTokenError(`demo_http_${status}`, message, 'The token server rejected the credential',
-      `The demo credential was not accepted (HTTP ${status}). Paste a call token instead (Settings), or use a token URL that accepts it.`);
+      `The credential was not accepted (HTTP ${status}). Check it, paste a call token instead (Settings), or use a token URL that accepts it.`);
   }
   throw new DemoTokenError(`demo_http_${status}`, message, 'The token request failed', `HTTP ${status}${message ? `: ${message}` : ''}`);
 }
