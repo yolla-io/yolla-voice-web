@@ -1,10 +1,17 @@
 {
   "name": "@yolla-io/voice-web-sdk",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "Yolla Voice SDK for the web: outgoing PSTN calls over SIP on WebSocket and WebRTC.",
-  "license": "UNLICENSED",
-  "author": "Yollacalls OÜ",
-  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Yolla Calls International OÜ",
+  "homepage": "https://github.com/yolla-io/yolla-voice-web#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yolla-io/yolla-voice-web.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yolla-io/yolla-voice-web/issues"
+  },
   "packageManager": "pnpm@10.22.0",
   "type": "module",
   "sideEffects": false,
@@ -26,6 +33,7 @@
   },
   "files": [
     "dist",
+    "LICENSE",
     "README.md",
     "CHANGELOG.md",
     "docs/api.md",
@@ -104,6 +112,7 @@
     "yolla"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   }
 }
