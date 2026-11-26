@@ -59,7 +59,7 @@ export interface AudioContextLike {
   setSinkId?(sinkId: string): Promise<void>;
 }
 
-export interface AudioToneGeneratorOptions {
+interface AudioToneGeneratorOptions {
   audioContextFactory?: () => AudioContextLike;
   /** `true` (default): tones may sound at once. `false`: they wait for `audioDidActivate()`. */
   isAudioActive?: boolean;

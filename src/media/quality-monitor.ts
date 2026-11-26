@@ -10,7 +10,7 @@
 import type { MediaStats } from './types';
 
 export type QualityWarning = 'high_rtt' | 'high_jitter' | 'high_packet_loss' | 'low_mos';
-export const ALL_QUALITY_WARNINGS: readonly QualityWarning[] = ['high_rtt', 'high_jitter', 'high_packet_loss', 'low_mos'];
+const ALL_QUALITY_WARNINGS: readonly QualityWarning[] = ['high_rtt', 'high_jitter', 'high_packet_loss', 'low_mos'];
 
 export interface QualitySample {
   rttMs?: number | undefined;
@@ -19,7 +19,7 @@ export interface QualitySample {
   mos?: number | undefined;
 }
 
-export interface QualityThresholds {
+interface QualityThresholds {
   rttMs: number;
   jitterMs: number;
   lossPercent: number;
@@ -27,7 +27,7 @@ export interface QualityThresholds {
   clearIntervals: number;
 }
 
-export const defaultThresholds: QualityThresholds = { rttMs: 400, jitterMs: 30, lossPercent: 3, mos: 3.5, clearIntervals: 2 };
+const defaultThresholds: QualityThresholds = { rttMs: 400, jitterMs: 30, lossPercent: 3, mos: 3.5, clearIntervals: 2 };
 
 /** Turns one `MediaStats` snapshot per second into a quality sample and hysteretic warnings (same thresholds as iOS). */
 export class QualityMonitor {

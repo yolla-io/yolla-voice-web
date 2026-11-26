@@ -24,7 +24,7 @@ export function microphoneUnavailable(message: string): VoiceError {
 export function audioOutputUnsupported(message: string): VoiceError {
   return new VoiceError('audio_output_unsupported', message);
 }
-export function audioOutputUnavailable(message: string): VoiceError {
+function audioOutputUnavailable(message: string): VoiceError {
   return new VoiceError('audio_output_unavailable', message);
 }
 export function callInProgress(): VoiceError {

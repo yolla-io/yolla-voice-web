@@ -20,7 +20,7 @@ import * as Errors from '../error-mapping';
 
 const RETRYABLE_CODES = new Set(['service_unavailable', 'http_503', 'network_error']);
 
-export interface CallStatsReporterOptions {
+interface CallStatsReporterOptions {
   callID: string;
   bearer: string;
   deviceId: string;

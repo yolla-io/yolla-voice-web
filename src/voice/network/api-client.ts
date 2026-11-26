@@ -14,7 +14,7 @@ import * as Errors from '../error-mapping';
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
-export interface APIClientOptions {
+interface APIClientOptions {
   /** Base of the Client HTTP API; paths are appended (`/v1/gateway` → `<base>/v1/gateway`). */
   baseURL: string;
   fetch?: FetchLike;
