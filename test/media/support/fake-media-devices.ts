@@ -32,7 +32,8 @@ export class FakeMediaDevices extends EventTarget {
     if (this.failWith) throw Object.assign(new Error(this.failWith), { name: this.failWith });
     const audio = constraints.audio;
     const wanted = typeof audio === 'object' ? (audio.deviceId as { exact?: string } | undefined)?.exact : undefined;
-    if (wanted !== undefined && !this.devices.some((d) => d.kind === 'audioinput' && d.deviceId === wanted)) {
+    const inputs = this.devices.filter((d) => d.kind === 'audioinput');
+    if (wanted !== undefined ? !inputs.some((d) => d.deviceId === wanted) : inputs.length === 0) {
       throw Object.assign(new Error('Requested device not found'), { name: 'NotFoundError' });
     }
     const stream = FakeMediaStream.forDevice(wanted ?? 'default');

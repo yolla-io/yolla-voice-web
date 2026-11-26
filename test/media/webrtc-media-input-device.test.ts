@@ -350,19 +350,51 @@ describe('WebRTCMediaFactory with devices', () => {
     expect(devices.requests).toEqual([{ audio: processing }]);
   });
 
-  it('a configured microphone that is gone fails with microphoneUnavailable, no fallback to another one', async () => {
-    const { f, devices } = make({ inputDeviceId: 'unplugged' });
-    await expect(f.preflight()).rejects.toMatchObject({ kind: 'microphoneUnavailable' });
-    await expect(f.makeSession(makeMediaConfiguration())).rejects.toMatchObject({ kind: 'microphoneUnavailable' });
-    expect(devices.requests.every((r) => JSON.stringify(r).includes('unplugged'))).toBe(true);
+  it('a configured microphone that is gone falls back to the system default, and the session reports the default', async () => {
+    const logs: string[] = [];
+    const { f, devices } = make({ inputDeviceId: 'unplugged', log: (m) => logs.push(m) });
+    await f.preflight();
+    const session = await f.makeSession(makeMediaConfiguration());
+    expect(devices.requests).toEqual([{ audio: { ...processing, deviceId: { exact: 'unplugged' } } }, { audio: processing }]);
+    expect(session.inputDeviceId).toBeNull();
+    expect(logs.some((l) => l.includes('system default'))).toBe(true);
   });
 
-  it('OverconstrainedError for an explicit device is microphoneUnavailable too', async () => {
+  it('OverconstrainedError for the configured device falls back to the default too', async () => {
+    const requests: MediaStreamConstraints[] = [];
     const { f } = make({
       inputDeviceId: 'x',
-      getUserMedia: () => Promise.reject(Object.assign(new Error('c'), { name: 'OverconstrainedError' })),
+      getUserMedia: (c) => {
+        requests.push(c);
+        if (JSON.stringify(c).includes('exact')) return Promise.reject(Object.assign(new Error('c'), { name: 'OverconstrainedError' }));
+        return Promise.resolve(new FakeMediaStream().asStream);
+      },
     });
-    await expect(f.preflight()).rejects.toMatchObject({ kind: 'microphoneUnavailable' });
+    await f.preflight();
+    expect(requests).toHaveLength(2);
+  });
+
+  it('a refused or busy configured microphone is not replaced by another one', async () => {
+    for (const [name, kind] of [['NotAllowedError', 'microphoneDenied'], ['NotReadableError', 'microphoneUnavailable']] as const) {
+      const requests: MediaStreamConstraints[] = [];
+      const { f } = make({
+        inputDeviceId: 'x',
+        getUserMedia: (c) => {
+          requests.push(c);
+          return Promise.reject(Object.assign(new Error('c'), { name }));
+        },
+      });
+      await expect(f.preflight()).rejects.toMatchObject({ kind });
+      expect(requests).toHaveLength(1);
+    }
+  });
+
+  it('a session on the configured device reports it', async () => {
+    const { f } = make({ inputDeviceId: 'mic-headset' });
+    const session = await f.makeSession(makeMediaConfiguration());
+    expect(session.inputDeviceId).toBe('mic-headset');
+    await session.setInputDevice?.(null);
+    expect(session.inputDeviceId).toBeNull();
   });
 
   it('a session from the factory switches microphone with the same processing constraints', async () => {

@@ -259,7 +259,7 @@ describe('HTMLAudioOutput and playback blocking', () => {
     srcAssignments = 0;
     private src: unknown = null;
     playCalls = 0;
-    playResult: 'ok' | 'blocked' = 'ok';
+    playResult: 'ok' | 'blocked' | 'aborted' = 'ok';
     paused = false;
     constructor() {
       FakeAudio.last = this;
@@ -274,6 +274,7 @@ describe('HTMLAudioOutput and playback blocking', () => {
     async play(): Promise<void> {
       this.playCalls += 1;
       if (this.playResult === 'blocked') throw named('NotAllowedError');
+      if (this.playResult === 'aborted') throw named('AbortError');
     }
     pause(): void {
       this.paused = true;
@@ -311,6 +312,17 @@ describe('HTMLAudioOutput and playback blocking', () => {
     await expect(out.resume()).rejects.toThrow();
     el.playResult = 'ok';
     await expect(out.resume()).resolves.toBeUndefined();
+  });
+
+  it('an interrupted play() (AbortError) is not reported as blocked playback', async () => {
+    stub();
+    const seen: unknown[] = [];
+    const out = new HTMLAudioOutput((e) => seen.push(e));
+    out.attach({} as MediaStream);
+    FakeAudio.last!.playResult = 'aborted';
+    out.attach({} as MediaStream);
+    await new Promise((r) => setImmediate(r));
+    expect(seen).toEqual([]);
   });
 
   it('resume without an attached stream is a no-op, detach pauses and clears', async () => {

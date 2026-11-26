@@ -34,9 +34,10 @@ const client = new VoiceClient({
 });
 ```
 
-An explicit microphone is opened with `deviceId: { exact }`. If it is gone, `connect` rejects with `microphone_unavailable` rather
-than silently using another one: catch it, clear the stored id and offer the picker. An output device the browser cannot select is
-logged and ignored.
+If the configured microphone no longer exists (device ids change when site data is cleared, and a headset may be unplugged), the
+call uses the system default microphone instead and `call.inputDeviceId` is `null`. Compare it with your saved id to update the
+picker. A refused permission still fails `connect` with `microphone_denied`. An output device the browser cannot select is logged and
+ignored.
 
 ## Switch during a call
 
@@ -54,12 +55,15 @@ console.log(call.inputDeviceId, call.outputDeviceId); // current choice, null = 
 
 ### When the microphone disappears
 
-If the capture track ends (unplugged, permission revoked), the call is **not** ended; the other side just hears nothing. The delegate
-is told:
+If the capture track ends during a call (headset unplugged, Bluetooth dropped), the call is **not** ended. The SDK reopens the same
+device, or else the system default, on its own; mute and hold carry over and `call.inputDeviceId` shows the device now in use.
+
+Only when no microphone can be reopened (none left, permission revoked) does the delegate hear about it. The call goes on, but the
+other side hears nothing:
 
 ```ts
 callMicrophoneDidEnd: (call) => {
-  void call.setInputDevice(null).catch(() => showMicrophonePicker());
+  showMicrophonePicker(); // let the user plug in or choose another microphone, then call.setInputDevice(id)
 },
 ```
 

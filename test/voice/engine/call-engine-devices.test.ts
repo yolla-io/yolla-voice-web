@@ -181,27 +181,80 @@ describe('Call.setOutputDevice', () => {
   });
 });
 
-describe('callMicrophoneDidEnd', () => {
-  it('fires when the capture track ends and the call goes on', async () => {
+describe('microphone recovery and callMicrophoneDidEnd', () => {
+  it('reopens the default microphone when the capture track ends; the app is not bothered', async () => {
     const env = new EngineEnvironment();
     await env.connect();
     env.media.emit('microphoneEnded');
-    await env.delegate.waitFor('microphoneEnded');
+    await waitUntil(() => env.media.inputDevices.length === 1);
+    expect(env.media.inputDevices).toEqual([null]);
+    expect(env.call.inputDeviceId).toBeNull();
+    expect(env.delegate.count('microphoneEnded')).toBe(0);
     expect(env.engine.state).toBe('connected');
     expect(env.signaling.hangups).toBe(0);
-    // the app's usual reaction works
-    await env.call.setInputDevice(null);
-    expect(env.media.inputDevices).toEqual([null]);
   });
 
-  it('is not fired for mute/unmute by the browser', async () => {
+  it('tries the chosen device first, then the default', async () => {
+    const env = new EngineEnvironment();
+    await env.connect();
+    await env.call.setInputDevice('mic-headset');
+    env.media.inputError = new MediaError('microphoneUnavailable', 'OverconstrainedError');
+    let calls = 0;
+    const original = env.media.setInputDevice.bind(env.media);
+    env.media.setInputDevice = async (id) => {
+      calls += 1;
+      if (calls === 2) env.media.inputError = undefined; // the headset is gone, the default opens
+      return original(id);
+    };
+    env.media.emit('microphoneEnded');
+    await waitUntil(() => env.call.inputDeviceId === null);
+    expect(env.media.inputDevices).toEqual(['mic-headset', null]);
+    expect(env.delegate.count('microphoneEnded')).toBe(0);
+  });
+
+  it('keeps the mute state on the reopened microphone', async () => {
+    const env = new EngineEnvironment();
+    await env.connect();
+    await env.call.setMuted(true);
+    env.media.emit('microphoneEnded');
+    await waitUntil(() => env.media.inputDevices.length === 1);
+    await waitUntil(() => env.media.mutes.length >= 2);
+    expect(env.media.mutes.at(-1)).toBe(true);
+  });
+
+  it('tells the app only when no microphone can be reopened, after one delayed retry', async () => {
+    const env = new EngineEnvironment();
+    await env.connect();
+    env.media.inputError = new MediaError('microphoneDenied', 'NotAllowedError');
+    env.media.emit('microphoneEnded');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(env.delegate.count('microphoneEnded')).toBe(0); // waiting for the retry
+    await env.clock.advance(1000);
+    await env.delegate.waitFor('microphoneEnded');
+    expect(env.delegate.count('microphoneEnded')).toBe(1);
+    expect(env.engine.state).toBe('connected');
+  });
+
+  it('gives up after three recoveries in a call and tells the app', async () => {
+    const env = new EngineEnvironment();
+    await env.connect();
+    for (let i = 1; i <= 3; i += 1) {
+      env.media.emit('microphoneEnded');
+      await waitUntil(() => env.media.inputDevices.length === i);
+    }
+    env.media.emit('microphoneEnded');
+    await env.delegate.waitFor('microphoneEnded');
+    expect(env.media.inputDevices).toHaveLength(3);
+  });
+
+  it('is not triggered by mute/unmute from the browser', async () => {
     const env = new EngineEnvironment();
     await env.connect();
     env.media.emit('microphoneMuted');
     env.media.emit('microphoneUnmuted');
-    env.media.emit('microphoneEnded');
-    await env.delegate.waitFor('microphoneEnded');
-    expect(env.delegate.count('microphoneEnded')).toBe(1);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(env.media.inputDevices).toEqual([]);
+    expect(env.delegate.count('microphoneEnded')).toBe(0);
   });
 
   it('a throwing or rejecting callback is logged and never affects the call', async () => {

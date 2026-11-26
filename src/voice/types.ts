@@ -84,8 +84,10 @@ export interface CallDelegate {
    */
   callAudioPlaybackBlocked?(call: Call): void | Promise<void>;
   /**
-   * The capture track ended (device unplugged, permission revoked): the call is still up but nobody hears you. The call
-   * is not ended. Typically `call.setInputDevice(null)` (system default) or let the user pick another microphone.
+   * The microphone stopped and the SDK could not reopen it: the call is still up but nobody hears you. When the capture
+   * track ends (headset unplugged, Bluetooth dropped) the SDK first reopens the same device, then the system default, on
+   * its own; this fires only when that failed (no microphone left, permission revoked) or the device kept failing. Let
+   * the user pick another microphone (`call.setInputDevice`) or check the browser's microphone permission.
    */
   callMicrophoneDidEnd?(call: Call): void | Promise<void>;
 }

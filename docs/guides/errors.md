@@ -44,7 +44,7 @@ try {
 | Code | When it occurs | What to do |
 | --- | --- | --- |
 | `microphone_denied` | The user refused the permission, or the browser blocks it for this site | Explain why the microphone is needed; see [Troubleshooting](troubleshooting.md#microphone-blocked) |
-| `microphone_unavailable` | No usable microphone: none present, the chosen one is gone, or it is in use elsewhere | Let the user pick another device or close the other app; clear a stored device id |
+| `microphone_unavailable` | No usable microphone: none present, or it is in use elsewhere (a configured device that is gone is replaced by the default) | Let the user plug in or pick another device, or close the other app |
 | `audio_output_unsupported` | `setOutputDevice` where the browser has no `setSinkId` | Use `VoiceClient.supportsOutputDeviceSelection()` to decide whether to show a speaker picker |
 | `audio_output_unavailable` | The chosen speaker is gone or the browser refused it | Offer another speaker or the default (`null`) |
 | `media_failed` | Media could not be set up (for example the gateway's answer was unusable), or a new microphone track could not be put in place | Retry; if it repeats, collect [support details](troubleshooting.md#what-to-send-to-support) |
