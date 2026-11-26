@@ -1,4 +1,4 @@
-import { VoiceError } from '@yolla-io/voice-web-sdk';
+import { VoiceError } from '@yolla-io/yolla-voice-web';
 import { els } from './dom';
 import { log } from './log';
 import { errorMessage, errorCode, humanError } from './messages';

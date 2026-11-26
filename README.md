@@ -1,6 +1,6 @@
 # Yolla Voice Web SDK
 
-`@yolla-io/voice-web-sdk` lets a web page call phone numbers through Yolla. Your app gets a call token from your backend, hands it to
+`@yolla-io/yolla-voice-web` lets a web page call phone numbers through Yolla. Your app gets a call token from your backend, hands it to
 the SDK, and follows the call through events. The SDK opens the microphone, connects to Yolla and plays the other party's audio. It
 also handles ringback and call tones and recovers from network changes.
 
@@ -36,13 +36,13 @@ also handles ringback and call tones and recovers from network changes.
 ## Install
 
 ```sh
-npm install @yolla-io/voice-web-sdk
+npm install @yolla-io/yolla-voice-web
 ```
 
 ## Place a call
 
 ```ts
-import { VoiceClient, VoiceError, type Call } from '@yolla-io/voice-web-sdk';
+import { VoiceClient, VoiceError, type Call } from '@yolla-io/yolla-voice-web';
 
 // One client for the life of the page.
 const client = new VoiceClient({ app: { name: 'MyApp', version: '1.0.0' } });

@@ -9,7 +9,7 @@ import {
   type Call, type CallDelegate, type CallState, type CallEndReason, type CallQualityWarning, type CallerID, type CallStats,
   type AudioDevice, type ConnectOptions, type VoiceClientConfiguration, type VoiceErrorCode,
   type KeyValueStorage,
-} from '@yolla-io/voice-web-sdk';
+} from '@yolla-io/yolla-voice-web';
 ```
 
 Requirements (secure context, user gesture, a browser with WebRTC) are listed in [Getting started](getting-started.md#requirements).

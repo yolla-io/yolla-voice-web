@@ -1,5 +1,5 @@
 {
-  "name": "@yolla-io/voice-web-sdk",
+  "name": "@yolla-io/yolla-voice-web",
   "version": "1.0.0",
   "description": "Yolla Voice SDK for the web: outgoing PSTN calls over SIP on WebSocket and WebRTC.",
   "license": "SEE LICENSE IN LICENSE",

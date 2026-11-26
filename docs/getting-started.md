@@ -13,8 +13,8 @@ Use this guide to add a **Call** button to your app. To try a call first, run th
 When the package is available in your npm registry, install it into your frontend project.
 
 ```sh
-pnpm add @yolla-io/voice-web-sdk
-# or: npm install @yolla-io/voice-web-sdk
+pnpm add @yolla-io/yolla-voice-web
+# or: npm install @yolla-io/yolla-voice-web
 ```
 
 The package includes ESM, CommonJS and TypeScript declarations and has zero runtime dependencies.
@@ -50,7 +50,7 @@ async function fetchCallToken(to: string): Promise<string> {
 Use one `VoiceClient` for the lifetime of the page or component. Fetch the token shortly before the user starts the call. The minimal example uses separate **Get demo token** and **Call** buttons so `connect()` runs directly in a user gesture for microphone access and audio playback. You can use the same approach with your backend.
 
 ```ts
-import { VoiceClient, VoiceError } from '@yolla-io/voice-web-sdk';
+import { VoiceClient, VoiceError } from '@yolla-io/yolla-voice-web';
 
 const client = new VoiceClient({ app: { name: 'MyApp', version: '1.0.0' } });
 

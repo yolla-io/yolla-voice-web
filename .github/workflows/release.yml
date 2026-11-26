@@ -65,7 +65,7 @@ jobs:
             echo "tag=$tag"
             echo "prerelease=$prerelease"
             echo "dist_tag=$dist_tag"
-            echo "package=yolla-io-voice-web-sdk-$version.tgz"
+            echo "package=yolla-io-yolla-voice-web-$version.tgz"
           } >> "$GITHUB_OUTPUT"
 
   release:
@@ -78,7 +78,7 @@ jobs:
       contents: write # create the tag and the GitHub release
       id-token: write # npm trusted publishing and provenance
     env:
-      PACKAGE_NAME: '@yolla-io/voice-web-sdk'
+      PACKAGE_NAME: '@yolla-io/yolla-voice-web'
       VERSION: ${{ needs.version.outputs.version }}
       TAG: ${{ needs.version.outputs.tag }}
       PACKAGE_FILE: ${{ needs.version.outputs.package }}

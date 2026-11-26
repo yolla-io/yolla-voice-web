@@ -3,7 +3,7 @@
 SDK errors use `VoiceError` with a `code` for your application and a human-readable `message` for diagnostics. SIP refusals can include `sipStatus`. Platform HTTP failures can include `requestId` when the server supplies one.
 
 ```ts
-import { VoiceError } from '@yolla-io/voice-web-sdk';
+import { VoiceError } from '@yolla-io/yolla-voice-web';
 
 try {
   await client.connect(token, { delegate });

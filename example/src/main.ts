@@ -6,7 +6,7 @@
 //   messages.ts      VoiceError codes -> friendly text (always show the raw code too)
 //   token.ts         where the call token comes from (your backend issues it; one token per call)
 // Everything else is page plumbing: theme, log, rendering, keypad.
-import { SDK_VERSION } from '@yolla-io/voice-web-sdk';
+import { SDK_VERSION } from '@yolla-io/yolla-voice-web';
 import { initCall } from './call';
 import { initDebugInfo } from './debug';
 import { initDevices } from './devices';

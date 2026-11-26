@@ -33,7 +33,7 @@ Open [localhost:5173/](http://localhost:5173/). In **Settings**, select **Phone 
 Serve your browser app over HTTPS. Your backend uses the Yolla Server API to obtain a fresh `callToken` for each attempt. The token contains the destination. Keep the reseller API key on the backend.
 
 ```ts
-import { VoiceClient, VoiceError } from '@yolla-io/voice-web-sdk';
+import { VoiceClient, VoiceError } from '@yolla-io/yolla-voice-web';
 
 const client = new VoiceClient({ app: { name: 'MyApp', version: '1.0.0' } });
 
