@@ -46,12 +46,12 @@ Use the TypeScript version in the lockfile so linting and declaration generation
 | `pnpm run test:e2e` | Builds `dist/` and the e2e bundles, then runs the Playwright suite in real Chrome |
 | `pnpm run example` | Builds and installs the SDK archive, then starts Vite for both example pages |
 | `pnpm run example:install` | Builds nothing: packs the already built SDK (`pnpm pack`) and reinstalls the tarball into `example/node_modules`; run it after changing the SDK |
-| `pnpm run example:check` | Builds the SDK, then type-checks and builds both example pages against it (CI job `example`) |
+| `pnpm run example:check` | Builds the SDK, then type-checks and builds both example pages against it (part of the CI job `check`) |
 
-The GitLab pipeline graph shows separate stages for type checking, linting, unit tests, the SDK build, package validation, the example build and browser E2E.
-Type checking, linting, unit tests and the SDK build can start in parallel. The `unit` job runs the suite with coverage thresholds on the default Node 22 image.
-Package validation, the example build and browser E2E can start as soon as the shared production `dist/` artifact is ready. The package job keeps the validated npm tarball for release.
-GitLab displays unit and browser test results from JUnit reports. `prepublishOnly` runs `check` and `check:package`.
+GitLab CI runs on merge requests and the default branch with two parallel jobs: `check` (type checks, lint, unit tests with the
+coverage thresholds, build, package checks and the example build) and `e2e` (the Playwright suite in Chrome). Both publish JUnit
+reports. On `main`, after both pass, the `github` job copies the branch to GitHub; for a version tag it copies only the tag.
+Releases are built by the GitHub release workflow, see [Release](#release). `prepublishOnly` runs `check` and `check:package`.
 
 ## Unit tests
 
@@ -107,13 +107,30 @@ and installs an SDK archive before launching the app.
 
 ## Release
 
-1. Confirm the distribution terms and enable publication in `package.json` by removing `private: true`.
-2. Set the release version in `package.json` and update [CHANGELOG.md](../CHANGELOG.md). Both SDK formats use the manifest version.
-3. Configure `NPM_TOKEN` as a masked, protected GitLab CI/CD variable with permission to publish the package.
-4. Push a protected tag matching the manifest version, such as `v0.0.1`.
+Development happens in GitLab. After the tests pass on `main`, the GitLab CI job `github` copies `main` to GitHub
+(`yolla-io/yolla-voice-web`); it copies version tags too. A version tag on GitHub runs the [release workflow](../.github/workflows/release.yml): the full checks, the npm package with provenance, and a GitHub
+release with the CHANGELOG notes and the package attached.
 
-The [GitLab release job](../.gitlab-ci.yml) runs after CI checks and publishes the production tarball from the package job
-to the npm registry with pnpm. To save a validated archive locally, pass a filename to `pnpm run check:package`.
+1. Set `version` in `package.json` ([semantic versioning](https://semver.org/)) and move the `[Unreleased]` entries of
+   [CHANGELOG.md](../CHANGELOG.md) under a new `## [X.Y.Z] - YYYY-MM-DD` heading. Add the version link at the bottom. Merge to `main`.
+2. Tag that commit `vX.Y.Z` in GitLab and push the tag. A tag such as `v1.1.0-beta.1` publishes a pre-release to the npm `next`
+   dist-tag.
+3. Watch the **Release** workflow in GitHub Actions. Re-running it for the same tag skips what already exists.
+
+Check the notes before tagging with `node scripts/release-notes.mjs X.Y.Z`. To save a validated archive locally, pass a file name
+to `pnpm run check:package`.
+
+### One-time setup
+
+| Where | What |
+| --- | --- |
+| GitHub | The repository `yolla-io/yolla-voice-web`. A fine-grained token for it with **Contents** and **Workflows**: read and write |
+| GitLab | **Settings → CI/CD → Variables**: `GITHUB_MIRROR_TOKEN` = the GitHub token, masked and protected. **Settings → Repository → Protected tags**: protect `v*`, so that tag pipelines receive the variable |
+| npm | The `@yolla-io` organization. For the first publish, add an npm automation token as the GitHub repository secret `NPM_TOKEN` |
+| npm, after the first publish | Package **Settings → Trusted publishing → GitHub Actions**: owner `yolla-io`, repository `yolla-voice-web`, workflow `release.yml`. Then delete the `NPM_TOKEN` secret |
+
+Do not commit in GitHub: the `github` job force-pushes `main` and replaces it. `package.json` (`repository`) and [CHANGELOG.md](../CHANGELOG.md) name the
+GitHub repository; npm provenance requires `repository.url` to match it.
 
 ## Contribution notes
 

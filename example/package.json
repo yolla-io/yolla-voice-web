@@ -2,6 +2,7 @@
   "name": "yolla-voice-example",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "A small softphone app built on @yolla-io/voice-web-sdk.",
   "scripts": {
