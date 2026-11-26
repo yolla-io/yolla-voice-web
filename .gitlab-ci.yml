@@ -1,5 +1,5 @@
 # Pipelines run on merge requests and on main.
-#   check:   typecheck, lint, unit           (start at once, in parallel)
+#   check:   version, typecheck, lint, unit  (start at once, in parallel; version on merge requests only)
 #   build:   build                           (the production dist/, shared with the next stage)
 #   verify:  package, e2e                    (use the built dist/)
 #   publish: github                          (main only, after everything passed)
@@ -37,6 +37,19 @@ default:
       - .pnpm-store/
 
 # MARK: check
+
+# Every change is released: a merge request must raise the version in package.json and add its CHANGELOG.md section.
+version:
+  stage: check
+  needs: []
+  cache: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  before_script: []
+  script:
+    - git fetch --depth=1 origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - base="$(git show FETCH_HEAD:package.json | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8")).version)')"
+    - node scripts/check-version.mjs "$base"
 
 typecheck:
   stage: check

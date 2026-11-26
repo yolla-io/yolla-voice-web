@@ -32,7 +32,7 @@ Use the TypeScript version in the lockfile so linting and declaration generation
 | `pnpm run example:install` | Builds nothing: packs the already built SDK (`pnpm pack`) and reinstalls the tarball into `example/node_modules`; run it after changing the SDK |
 | `pnpm run example:check` | Builds the SDK, then type-checks and builds both example pages against it (part of the CI job `check`) |
 
-GitLab CI runs on merge requests and on `main`: `typecheck`, `lint` and `unit` start at once, `build` makes the production
+GitLab CI runs on merge requests and on `main`: `version` (merge requests only: the version must be raised, see [Release](#release)), `typecheck`, `lint` and `unit` start at once, `build` makes the production
 `dist/`, then `package` (package checks and the example build) and `e2e` use it. On `main`, after all of them pass, `github`
 copies the branch to GitHub. Unit and browser results appear in the merge request (JUnit reports). `prepublishOnly` runs `check` and `check:package`.
 
@@ -93,7 +93,14 @@ and installs an SDK archive before launching the app.
 Development happens in GitLab. After the pipeline passes on `main`, the GitLab CI job `github` copies `main` to GitHub
 (`yolla-io/yolla-voice-web`). There the [release workflow](../.github/workflows/release.yml) checks whether the `version` in
 `package.json` already has a tag. If not, it builds and publishes the npm package (with provenance once the GitHub repository is public), and creates the tag
-`vX.Y.Z` and a GitHub release with the CHANGELOG notes and the package attached.
+`vX.Y.Z` and a GitHub release with the CHANGELOG notes and the package attached. The published `package.json` has no `scripts`
+or `devDependencies`.
+
+**Every change is a release.** A merge request into `main` must raise `version` in `package.json` above the one on `main` and add
+its `## [X.Y.Z] - YYYY-MM-DD` section to [CHANGELOG.md](../CHANGELOG.md); the CI job `version` fails otherwise
+(`node scripts/check-version.mjs <version on main>` runs the same check locally). Choose the number by
+[semantic versioning](https://semver.org/): patch for fixes and internal changes, minor for new features, major for breaking
+changes to the public API.
 
 To release:
 
