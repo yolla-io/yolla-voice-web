@@ -32,7 +32,7 @@ Use the TypeScript version in the lockfile so linting and declaration generation
 | `pnpm run example:install` | Builds nothing: packs the already built SDK (`pnpm pack`) and reinstalls the tarball into `example/node_modules`; run it after changing the SDK |
 | `pnpm run example:check` | Builds the SDK, then type-checks and builds both example pages against it (part of the CI job `check`) |
 
-GitLab CI runs on merge requests and on `main`: `version` (merge requests only: the version must be raised, see [Release](#release)), `typecheck`, `lint` and `unit` start at once, `build` makes the production
+GitLab CI runs on merge requests and on `main`: `version` (merge requests only: the version must not be published yet, see [Release](#release)), `typecheck`, `lint` and `unit` start at once, `build` makes the production
 `dist/`, then `package` (package checks and the example build) and `e2e` use it. On `main`, after all of them pass, `github`
 copies the branch to GitHub. Unit and browser results appear in the merge request (JUnit reports). `prepublishOnly` runs `check` and `check:package`.
 
@@ -96,9 +96,10 @@ Development happens in GitLab. After the pipeline passes on `main`, the GitLab C
 `vX.Y.Z` and a GitHub release with the CHANGELOG notes and the package attached. The published `package.json` has no `scripts`
 or `devDependencies`.
 
-**Every change is a release.** A merge request into `main` must raise `version` in `package.json` above the one on `main` and add
-its `## [X.Y.Z] - YYYY-MM-DD` section to [CHANGELOG.md](../CHANGELOG.md); the CI job `version` fails otherwise
-(`node scripts/check-version.mjs <version on main>` runs the same check locally). Choose the number by
+**Every change is a release.** A merge request into `main` must carry a `version` in `package.json` that is not yet published on
+npm and not lower than the one on `main`, with its `## [X.Y.Z] - YYYY-MM-DD` section in [CHANGELOG.md](../CHANGELOG.md); the CI
+job `version` fails otherwise (`node scripts/check-version.mjs <version on main>` runs the same check locally). A version whose
+release failed before it reached npm is released again with the next merge. Choose the number by
 [semantic versioning](https://semver.org/): patch for fixes and internal changes, minor for new features, major for breaking
 changes to the public API.
 
