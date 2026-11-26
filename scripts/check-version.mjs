@@ -1,5 +1,6 @@
 // Every change to the SDK ships as a new version: node scripts/check-version.mjs <version of the target branch>
-// Fails unless package.json has a higher semantic version than the target branch and CHANGELOG.md has its section.
+// Fails when the package.json version is already published on npm, is lower than the target branch's, or has no
+// CHANGELOG.md section. A version whose release failed (never published) may be released again.
 import { readFileSync } from 'node:fs';
 
 const base = process.argv[2];
@@ -7,7 +8,7 @@ if (!base) {
   console.error('usage: node scripts/check-version.mjs <version of the target branch>');
   process.exit(2);
 }
-const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const { name, version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 /** [major, minor, patch, pre-release or null] of an X.Y.Z or X.Y.Z-pre version. */
 function parse(v) {
@@ -26,13 +27,21 @@ function compare(a, b) {
   return x[3] < y[3] ? -1 : 1;
 }
 
-if (compare(version, base) <= 0) {
-  console.error(`package.json version ${version} must be higher than ${base} on the target branch: every change is released`);
+function fail(message) {
+  console.error(message);
   process.exit(1);
 }
+
+if (compare(version, base) < 0) fail(`package.json version ${version} is lower than ${base} on the target branch`);
+
+// The registry is the record of what was released: a published version can never be published again.
+const response = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2f')}`, { headers: { Accept: 'application/json' } });
+if (response.status !== 200 && response.status !== 404) fail(`npm registry answered ${response.status}; cannot check the version`);
+const published = response.status === 200 ? Object.keys((await response.json()).versions ?? {}) : [];
+if (published.includes(version)) {
+  fail(`${name}@${version} is already published: raise the version in package.json and add its CHANGELOG.md section`);
+}
+
 const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
-if (!changelog.split('\n').some((line) => line.startsWith(`## [${version}]`))) {
-  console.error(`CHANGELOG.md has no "## [${version}]" section`);
-  process.exit(1);
-}
-console.log(`version ${version} (target branch ${base}): ok`);
+if (!changelog.split('\n').some((line) => line.startsWith(`## [${version}]`))) fail(`CHANGELOG.md has no "## [${version}]" section`);
+console.log(`version ${version}: not published yet, target branch ${base}: ok`);
