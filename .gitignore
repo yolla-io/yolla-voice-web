@@ -25,3 +25,6 @@ example/.sdk/
 example/pnpm-lock.yaml
 .pnpm-store/
 /yolla-io-yolla-voice-web.tgz
+
+# Claude Code (skills and local settings stay on the developer machine)
+.claude/
