@@ -123,7 +123,9 @@ jobs:
             echo "$PACKAGE_NAME@$VERSION is already on npm, skipping"
             exit 0
           fi
-          flags=(--access public --provenance --ignore-scripts --tag "${{ needs.version.outputs.dist_tag }}")
+          flags=(--access public --ignore-scripts --tag "${{ needs.version.outputs.dist_tag }}")
+          # npm signs provenance only for public source repositories; a private one is refused (E422).
+          if [ "${{ github.event.repository.private }}" = "false" ]; then flags+=(--provenance); fi
           if [ -n "$NODE_AUTH_TOKEN" ]; then
             # A token may only stage: the version waits for approval on npmjs.com.
             if npm stage list "$PACKAGE_NAME" 2>/dev/null | grep -Fq "$VERSION"; then

@@ -108,7 +108,7 @@ and installs an SDK archive before launching the app.
 
 Development happens in GitLab. After the pipeline passes on `main`, the GitLab CI job `github` copies `main` to GitHub
 (`yolla-io/yolla-voice-web`). There the [release workflow](../.github/workflows/release.yml) checks whether the `version` in
-`package.json` already has a tag. If not, it runs the full checks, publishes the npm package with provenance, and creates the tag
+`package.json` already has a tag. If not, it runs the full checks, publishes the npm package (with provenance once the GitHub repository is public), and creates the tag
 `vX.Y.Z` and a GitHub release with the CHANGELOG notes and the package attached.
 
 To release:
