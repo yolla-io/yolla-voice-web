@@ -5,12 +5,12 @@ Use this guide to add a **Call** button to your app. To try a call first, run th
 ## Requirements
 
 - Serve the page over HTTPS and allow microphone access. The browser needs WebRTC, WebSocket and `fetch`. See [Browser support](browser-support.md).
-- Make sure the browser can reach the Yolla Client API and the gateway and media servers it returns.
+- Make sure the browser can reach the Yolla platform (`https://platform.yolla.io`) and the gateway and media servers it names.
 - Obtain a fresh `callToken` from your backend for every outgoing call attempt.
 
 ## 1. Install the SDK
 
-When the package is available in your npm registry, install it into your frontend project.
+Install the package in your frontend project.
 
 ```sh
 pnpm add @yolla-io/yolla-voice-web
@@ -22,7 +22,8 @@ The package includes ESM, CommonJS and TypeScript declarations and has zero runt
 ## 2. Get a call token from your backend
 
 1. The browser submits the destination to an authenticated endpoint on your backend.
-2. Your backend verifies that the user may call the destination and requests a `callToken` through the Yolla Server API. Keep the reseller API key on your backend.
+2. Your backend verifies that the user may call the destination and asks the Yolla platform, with your API key, for a `callToken`.
+   The API key lives on your backend only; never ship it in the page. API access and keys come with your agreement with Yolla.
 3. Your backend returns the `callToken` to the browser. The token is short-lived and contains the destination, caller ID and call ID. Request a new one even when retrying the same number. Follow your backend's number format. The gateway expects the destination in the token as digits without a leading `+`.
 
 For example, if your backend implements `POST /api/call-token`, the browser can request a token like this. The endpoint is part of your application.
@@ -92,7 +93,7 @@ The SDK calls `https://platform.yolla.io/api` in the standard build. It uses the
 | `POST /v1/gateway` | Look up the SIP gateway and ICE servers for the call |
 | `POST /v1/calls/{callId}/stats/interval` | Send periodic call statistics |
 | `POST /v1/calls/{callId}/stats` | Send final call statistics |
-| `POST /v1/logs` | Upload diagnostics when requested by the platform and enabled in the SDK |
+| `POST /v1/logs` | Upload the call's diagnostic log when the platform asks for it |
 
 These calls use `Authorization: Bearer <callToken>` and `credentials: 'omit'`. The platform allows cross-origin requests with the `Authorization`, `Content-Type` and `X-Request-Id` headers and exposes the response `X-Request-Id`. The platform echoes a client-supplied request ID in the response header and error body. The SDK includes the response ID in `VoiceError.requestId` when available.
 
@@ -100,7 +101,7 @@ Statistics and logs may use the original token after it expires. The log upload 
 
 The platform answers preflight requests with `204` and `Access-Control-Max-Age: 86400`. Browsers may cap the preflight cache lifetime.
 
-Keep the Yolla Server API routes `/v1/calls`, `/v1/balance` and `/v1/pricing` on your backend.
+Requests made with your API key (issuing call tokens and any account requests) belong on your backend, never in the page.
 
 ## If the first call fails
 

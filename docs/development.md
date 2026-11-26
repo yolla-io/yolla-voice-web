@@ -84,7 +84,7 @@ ESLint runs `typescript-eslint` with type-aware checks. The rules that matter mo
 
 Run `pnpm run example`. Open `/minimal/` for the first-call example or `/` for the full softphone. In local development, both pages can request tokens from the demo issuer; type its bearer credential into the page (the pages do not store it). See [example setup and token options](../example/README.md).
 
-The standard build uses `https://platform.yolla.io/api`. To embed another HTTPS Client API base in both package formats, set
+The standard build uses `https://platform.yolla.io/api`. To embed another HTTPS platform address in both package formats, set
 `YOLLA_PLATFORM_API_URL` when running `pnpm run build`. The same environment variable works with `pnpm run example`, which builds
 and installs an SDK archive before launching the app.
 

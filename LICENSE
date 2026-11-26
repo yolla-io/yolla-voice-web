@@ -18,8 +18,8 @@ Copyright (c) 2026 Yolla Calls International OÜ. All rights reserved.
    applicable law permits it despite this restriction; (d) use the SDK with a service other than the Yolla voice
    platform; (e) remove or alter copyright and license notices.
 
-5. Example application. The example applications in the example directory are licensed separately under the MIT
-   License; see example/LICENSE.
+5. Example application. The example applications in the example directory of the SDK's source repository are licensed
+   separately under the MIT License; see example/LICENSE there.
 
 6. Third-party software. The SDK uses the WebRTC implementation provided by the user's web browser. The browser and
    its components are licensed separately. This license does not cover third-party software.

@@ -63,7 +63,7 @@ try {
 | `sip_<status>` | The gateway refused the call; `sipStatus` is the SIP status. The message carries the gateway's reason, for example `Forbidden: Credit Expired` (`sip_403`) | Show a message by `sipStatus`; see below |
 | `sdk_unsupported` | The platform no longer accepts this SDK version (HTTP 426 from the gateway lookup) | Update the package; there is no point in retrying |
 | `destination_blocked`, `caller_blocked`, `user_blocked`, `device_blocked` | A blocking rule on the platform matched the call (HTTP 403 from the gateway lookup) | Show that the call is not allowed; do not retry |
-| `insufficient_balance`, `reseller_blocked`, `destination_not_allowed`, `service_unavailable`, and others | Codes the platform sends in its `X-Error-Code` header or its error body; the SDK passes them through unchanged | Treat as account or platform conditions; log the code. The platform's server API documentation lists them |
+| `insufficient_balance`, `reseller_blocked`, `destination_not_allowed`, `service_unavailable`, and others | Codes the platform sends in its `X-Error-Code` header or its error body; the SDK passes them through unchanged | Treat as account or platform conditions; log the code. Yolla provides the full list with your agreement |
 | `failed`, `unknown` | A lower-level condition with no better code; `unknown` wraps an unexpected error | Retry; report it if it repeats |
 
 `sip_<status>` examples: `sip_403` (forbidden: for instance credit expired, see [Troubleshooting](troubleshooting.md#403-forbidden-credit-expired)),

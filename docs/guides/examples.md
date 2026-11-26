@@ -1,6 +1,8 @@
 # Examples
 
-Run the minimal browser example to try a call and see the SDK in action. Both example pages use the SDK built from the repository checkout.
+The examples are in the [`example`](../../example) directory of the SDK's repository, not in the npm package: clone the repository
+to run them. Both pages use the SDK built from that checkout. A call needs a call token, so you need a Yolla account and either a
+token server for the demo or a token issued by your backend.
 
 ## Run locally
 
@@ -30,7 +32,7 @@ Open [localhost:5173/](http://localhost:5173/). In **Settings**, select **Phone 
 
 [Install the SDK](../../README.md#install) in your frontend project. The code below shows the call and hang-up functions used by a browser app.
 
-Serve your browser app over HTTPS. Your backend uses the Yolla Server API to obtain a fresh `callToken` for each attempt. The token contains the destination. Keep the reseller API key on the backend.
+Serve your browser app over HTTPS. Your backend asks the Yolla platform, with your API key, for a fresh `callToken` for each attempt. The token contains the destination. Keep the API key on the backend.
 
 ```ts
 import { VoiceClient, VoiceError } from '@yolla-io/yolla-voice-web';
@@ -63,4 +65,4 @@ Call `placeCall` directly from the **Call** button handler with a fresh token. `
 
 Run `pnpm run example:check` to type-check and build both pages into `example/dist/`. Serve that directory over HTTPS. The standard SDK build uses `https://platform.yolla.io/api`.
 
-Use a token from your backend on the deployed minimal page. The full softphone also accepts an HTTPS **Custom token URL** in **Phone number** mode. That endpoint receives `{ "to": "…" }`, returns `{ "callToken": "…" }` and needs to allow requests from the page's origin. In this mode the softphone sends the **Credential** you typed in as a bearer header; it is kept only until the page reloads. In your own app, authenticate token requests with the user's session and keep the reseller API key on the backend.
+Use a token from your backend on the deployed minimal page. The full softphone also accepts an HTTPS **Custom token URL** in **Phone number** mode. That endpoint receives `{ "to": "…" }`, returns `{ "callToken": "…" }` and needs to allow requests from the page's origin. In this mode the softphone sends the **Credential** you typed in as a bearer header; it is kept only until the page reloads. In your own app, authenticate token requests with the user's session and keep the API key on the backend.
