@@ -16,7 +16,7 @@ pnpm run example
 ## Minimal call page
 
 1. Open [localhost:5173/minimal/](http://localhost:5173/minimal/).
-2. Enter a destination number in international format using digits only and click **Get demo token**. The demo issuer must allow the destination. You can also paste a fresh `callToken` from your backend. A call token already contains the destination.
+2. Enter a destination number in international format using digits only and the token server's credential, then click **Get demo token**. The demo issuer must allow the destination. You can also paste a fresh `callToken` from your backend. A call token already contains the destination.
 3. Click **Call** and allow microphone access. The page displays the call status, including **Ringing** when reported by the gateway and **Connected** when the other party answers.
 4. If the browser blocks playback, click **Resume audio**. Click **Hang up** to cancel the attempt or end the call. Get a new token before trying again.
 
@@ -24,7 +24,7 @@ The complete page source is in [index.html](../../example/minimal/index.html) an
 
 ## Full softphone
 
-Open [localhost:5173/](http://localhost:5173/). In **Settings**, select **Phone number** to call a destination the demo issuer allows, or select **Token** to paste a fresh `callToken`. Use **Audio** to choose devices. During the call you can mute, put the call on hold, send keypad digits and view statistics. **Activity → Copy debug info** includes SDK errors and platform request IDs when available.
+Open [localhost:5173/](http://localhost:5173/). In **Settings**, select **Phone number** and enter the token server's **Credential** to call a destination the demo issuer allows, or select **Token** to paste a fresh `callToken`. Use **Audio** to choose devices. During the call you can mute, put the call on hold, send keypad digits and view statistics. **Activity → Copy debug info** includes SDK errors and platform request IDs when available.
 
 ## Use the SDK in your app
 
@@ -63,4 +63,4 @@ Call `placeCall` directly from the **Call** button handler with a fresh token. `
 
 Run `pnpm run example:check` to type-check and build both pages into `example/dist/`. Serve that directory over HTTPS. The standard SDK build uses `https://platform.yolla.io/api`.
 
-Use a token from your backend on the deployed minimal page. The full softphone also accepts an HTTPS **Custom token URL** in **Phone number** mode. That endpoint receives `{ "to": "…" }`, returns `{ "callToken": "…" }` and needs to allow requests from the page's origin. In this mode the softphone sends its public demo credential as a bearer header. In your own app, authenticate token requests with the user's session and keep the reseller API key on the backend.
+Use a token from your backend on the deployed minimal page. The full softphone also accepts an HTTPS **Custom token URL** in **Phone number** mode. That endpoint receives `{ "to": "…" }`, returns `{ "callToken": "…" }` and needs to allow requests from the page's origin. In this mode the softphone sends the **Credential** you typed in as a bearer header; it is kept only until the page reloads. In your own app, authenticate token requests with the user's session and keep the reseller API key on the backend.

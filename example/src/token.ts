@@ -1,6 +1,6 @@
 // Where the call token comes from. In a real app your own backend issues it (one token per call), authorised by the user's
-// session. This demo either asks the demo backend (`POST <token URL>` with `{ "to": "<digits>" }`, authorised by the public demo
-// credential) or takes a pasted token.
+// session. This demo either asks a token server (`POST <token URL>` with `{ "to": "<digits>" }`, authorised by the credential
+// the user typed in) or takes a pasted token.
 import { fetchDemoToken } from './demo-token';
 import { els } from './dom';
 import { log } from './log';
@@ -60,7 +60,7 @@ export async function obtainToken(): Promise<string | undefined> {
     }
     try {
       setStatus('connecting', 'Requesting a token...');
-      const token = await fetchDemoToken(to, url);
+      const token = await fetchDemoToken(to, url, els.tokenCredential.value.trim());
       log('info', 'Got a call token from the token URL');
       return token;
     } catch (e) {

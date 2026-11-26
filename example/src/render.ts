@@ -44,6 +44,7 @@ export function render(): void {
 
   els.numberBox.hidden = state.tokenMode !== 'number';
   els.urlBox.hidden = state.tokenMode !== 'number';
+  els.credentialBox.hidden = state.tokenMode !== 'number';
   els.tokenBox.hidden = state.tokenMode !== 'paste';
 
   const muted = Boolean(call?.isMuted) && live;

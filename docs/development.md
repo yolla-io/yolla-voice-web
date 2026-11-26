@@ -82,7 +82,7 @@ ESLint runs `typescript-eslint` with type-aware checks. The rules that matter mo
 
 ## Example pages
 
-Run `pnpm run example`. Open `/minimal/` for the first-call example or `/` for the full softphone. In local development, both pages can request tokens from the demo issuer. The public demo credential is in `example/src/demo-credential.ts`. See [example setup and token options](../example/README.md).
+Run `pnpm run example`. Open `/minimal/` for the first-call example or `/` for the full softphone. In local development, both pages can request tokens from the demo issuer; type its bearer credential into the page (the pages do not store it). See [example setup and token options](../example/README.md).
 
 The standard build uses `https://platform.yolla.io/api`. To embed another HTTPS Client API base in both package formats, set
 `YOLLA_PLATFORM_API_URL` when running `pnpm run build`. The same environment variable works with `pnpm run example`, which builds
