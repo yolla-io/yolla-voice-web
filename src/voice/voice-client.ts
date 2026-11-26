@@ -40,7 +40,7 @@ export interface VoiceClientConfiguration {
   app?: { name?: string; version?: string; build?: string; bundleId?: string };
   /**
    * Base URL of the platform's Client HTTP API. Defaults to the build's configured URL or `https://platform.yolla.io/api`.
-   * Builds with `YOLLA_PLATFORM_API_URL` accept only the configured base. HTTPS or HTTP loopback.
+   * Builds with `YOLLA_PLATFORM_API_URL` accept only the configured base. HTTPS only.
    */
   platformURL?: string;
   /**
@@ -79,7 +79,7 @@ type TonePlayerLike = TonePlayer & { unlock?(): void; dispose?(): Promise<void> 
  * Places calls through the Yolla platform. One call at a time: `connect` while another is active rejects with
  * `call_in_progress`. Keep the client for the life of the page.
  *
- * Requirements: a secure context (HTTPS or localhost), and a browser with WebRTC. Call `connect` from a user gesture (click, key press): browsers allow the microphone prompt and audio
+ * Requirements: a page served over HTTPS (a secure context), and a browser with WebRTC. Call `connect` from a user gesture (click, key press): browsers allow the microphone prompt and audio
  * playback only after one. If playback is still blocked the delegate's `callAudioPlaybackBlocked` fires; call
  * `call.resumeAudio()` from a gesture then.
  */
@@ -638,8 +638,7 @@ function validatePlatformURL(value: string | undefined): string {
   } catch {
     throw new VoiceError('invalid_argument', 'platformURL is not a valid URL');
   }
-  const loopback = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (url.protocol !== 'https:' && !loopback) throw new VoiceError('invalid_argument', 'platformURL must be an https: URL');
+  if (url.protocol !== 'https:') throw new VoiceError('invalid_argument', 'platformURL must be an https: URL');
   if (BUILT_PLATFORM_API_URL !== undefined) {
     if (url.href.replace(/\/+$/, '') !== BUILT_PLATFORM_API_URL) {
       throw new VoiceError('invalid_argument', 'platformURL must match the platform configured at build time');

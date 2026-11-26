@@ -2,7 +2,7 @@
 
 ## What the SDK needs
 
-`RTCPeerConnection`, `navigator.mediaDevices.getUserMedia`, `WebSocket` and `fetch`, in a secure context (`https://` or `http://localhost`). If one of these APIs is missing, `connect` rejects with
+`RTCPeerConnection`, `navigator.mediaDevices.getUserMedia`, `WebSocket` and `fetch`, on a page served over HTTPS (a secure context). If one of these APIs is missing, `connect` rejects with
 `unsupported_environment` before anything is sent; on an insecure page it rejects with `insecure_context`. Web Audio is used for local tones when available. The SDK uses `RTCRtpTransceiver.setCodecPreferences` when available, but does not require it.
 
 ## Optional features

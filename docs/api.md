@@ -37,7 +37,7 @@ Read the options through `client.configuration` (`Readonly<VoiceClientConfigurat
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `app` | `{ name?, version?, build?, bundleId? }` | host name (`WebApp` if unknown), version `0` | Describes your app in the SIP `User-Agent` and in the platform's device record (`bundleId` defaults to the host name) |
-| `platformURL` | `string` | `https://platform.yolla.io/api` in the standard build | Trusted base URL of the Client HTTP API. Supports HTTPS and HTTP loopback. With a fixed-platform build, use the build's configured address. |
+| `platformURL` | `string` | `https://platform.yolla.io/api` in the standard build | Trusted base URL of the Client HTTP API. HTTPS only. With a fixed-platform build, use the build's configured address. |
 | `audio` | `{ inputDeviceId?, outputDeviceId? }` | system defaults | Devices for the next calls. A microphone that no longer exists is replaced by the system default (`call.inputDeviceId` is then `null`). An output device the browser cannot select is logged and ignored |
 | `uploadLogs` | `boolean` | `true` | Send the SDK's diagnostic log to the platform after a call when the platform asks for it (see [Privacy](#privacy)); `false` never sends it |
 | `onAudioDevicesChanged` | `() => void` | none | A device was plugged in or removed (`devicechange`); refresh your pickers. Removed by `dispose()`. An exception thrown here is logged |

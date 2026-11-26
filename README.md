@@ -124,7 +124,7 @@ See [Errors](docs/guides/errors.md) for the complete list.
 
 - A current browser with WebRTC, `getUserMedia`, WebSocket and `fetch`. Without them `connect()` rejects with
   `unsupported_environment` before anything is sent.
-- The page is served over **HTTPS** (or `http://localhost` during development).
+- The page is served over **HTTPS**.
 - A backend that issues call tokens through the Yolla Server API.
 - Speaker selection is optional: not every browser can switch the output device. Check
   `VoiceClient.supportsOutputDeviceSelection()`.

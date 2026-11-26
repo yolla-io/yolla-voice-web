@@ -3,15 +3,14 @@ import { defineConfig } from 'tsup';
 function platformURLFromEnvironment(): string | undefined {
   const value = process.env.YOLLA_PLATFORM_API_URL?.trim();
   if (!value) return undefined;
-  const invalid = 'YOLLA_PLATFORM_API_URL must be an HTTPS base URL without credentials, a query or a fragment (HTTP loopback is allowed).';
+  const invalid = 'YOLLA_PLATFORM_API_URL must be an HTTPS base URL without credentials, a query or a fragment.';
   let url: URL;
   try {
     url = new URL(value);
   } catch {
     throw new Error(invalid);
   }
-  const loopback = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if ((url.protocol !== 'https:' && !loopback) || url.username || url.password || url.href.includes('?') || url.href.includes('#')) {
+  if (url.protocol !== 'https:' || url.username || url.password || url.href.includes('?') || url.href.includes('#')) {
     throw new Error(invalid);
   }
   return url.href.replace(/\/+$/, '');

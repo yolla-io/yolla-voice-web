@@ -14,7 +14,7 @@ export interface Gateway {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** `wss:` with a host and no credentials; the SDK never signals over a clear-text socket (there is no exception, not even for localhost). */
+/** `wss:` with a host and no credentials; the SDK never signals over a clear-text socket (there is no exception). */
 export function isSecureWebSocketURL(text: string): boolean {
   if (/[\s\u0000-\u001f]/.test(text)) return false;
   try {

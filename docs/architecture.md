@@ -105,7 +105,7 @@ Statistics are sent in token mode only, through the platform HTTP API.
 - **The token is not reachable from public objects.** It lives in `#private` fields, `Call` has no engine property, and neither
   `JSON.stringify` nor Node's `util.inspect` shows it (covered by tests).
 - **CR/LF rejection.** The SIP parser and serializer reject CR and LF in header and URI values, so a crafted value cannot inject headers.
-- **Input validation before the network.** `to`, `jti` and the gateway URL are validated; the gateway WebSocket URL must be `wss:`; `platformURL` must be `https:` (or `http://localhost` for a local test server).
+- **Input validation before the network.** `to`, `jti` and the gateway URL are validated; the gateway WebSocket URL must be `wss:`; `platformURL` must be `https:`.
 - **Redaction.** The SDK's log masks JWTs, ICE passwords (`a=ice-pwd`), TURN credentials and `Authorization` headers. The log is a ring buffer in
   memory, not readable by the application. It leaves the page only as the zip sent to the platform after a call when the platform asks for it (`uploadLogs: false` turns that off).
 - **Device identity.** One random UUID in `localStorage`, resettable with `resetDeviceIdentity()`.

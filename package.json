@@ -47,7 +47,6 @@
     "check:package": "pnpm run build && pnpm run check:package:dist",
     "check:package:dist": "node scripts/check-types.mjs && node scripts/check-size.mjs && api-extractor run && node scripts/check-package.mjs",
     "api:update": "pnpm run build && api-extractor run --local",
-    "build:dev": "node scripts/run-dev-platform.mjs",
     "example": "pnpm run build && pnpm run example:install && pnpm --dir example run dev",
     "example:install": "node scripts/pack-example.mjs",
     "example:check": "pnpm run build && pnpm run example:check:dist",
@@ -69,7 +68,6 @@
       "api:update": "Regenerate the public API report after an intentional API change."
     },
     "Dev build and example": {
-      "build:dev": "Build the SDK with the dev API address embedded.",
       "example": "Build and install the SDK into the example, then start Vite.",
       "example:install": "Pack the existing build and install it into the example.",
       "example:check": "Type-check and build the example against a fresh SDK tarball."

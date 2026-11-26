@@ -26,7 +26,7 @@ try {
 
 | Code | When it occurs | What to do |
 | --- | --- | --- |
-| `insecure_context` | The page is not served over `https://` or `http://localhost`. Checked before any network request or prompt | Serve the page over HTTPS |
+| `insecure_context` | The page is not served over `https://`. Checked before any network request or prompt | Serve the page over HTTPS |
 | `unsupported_environment` | The browser lacks `RTCPeerConnection`, `getUserMedia`, `WebSocket` or `fetch`. The message names the missing piece | Ask the user to use a current browser, see [Browser support](../browser-support.md) |
 
 ## Arguments and token
