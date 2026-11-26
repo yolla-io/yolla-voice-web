@@ -32,6 +32,8 @@ First release.
 
 ### Fixed
 
+- DTMF sent right after the answer waits (up to 5 s) for the media connection to finish coming up instead of failing with
+  `dtmf_unavailable`.
 - Cancelling a pending connection no longer waits for the browser's microphone permission prompt. A microphone granted after cancellation is released.
 
 ### Security

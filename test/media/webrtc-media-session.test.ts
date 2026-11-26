@@ -431,6 +431,36 @@ describe('DTMF', () => {
     await expect(session.sendDTMF('1')).rejects.toMatchObject({ kind: 'dtmfUnavailable' });
   });
 
+  it('waits for the connection to come up when DTMF is not ready yet, then sends', async () => {
+    const { session, transceiver, pc, clock } = setup({ withConnectionState: true });
+    pc.setConnectionState('connecting');
+    transceiver().dtmf!.canInsertDTMF = false;
+    const sent = session.sendDTMF('5');
+    await clock.advance(200);
+    expect(transceiver().dtmf?.inserted).toEqual([]);
+    pc.setConnectionState('connected');
+    transceiver().dtmf!.canInsertDTMF = true;
+    await clock.advance(100);
+    expect(transceiver().dtmf?.inserted).toEqual([{ tones: '5', duration: 160, gap: 70 }]);
+    await expect(sent).resolves.toBeUndefined(); // the fake drains the tone buffer on its own
+  });
+
+  it('gives up with dtmfUnavailable when the connection does not come up in time', async () => {
+    const { session, transceiver, pc, clock } = setup({ withConnectionState: true });
+    pc.setConnectionState('connecting');
+    transceiver().dtmf!.canInsertDTMF = false;
+    const sent = session.sendDTMF('5').then(() => 'ok', (e: { kind?: string }) => e.kind);
+    await clock.advance(5100);
+    expect(await sent).toBe('dtmfUnavailable');
+  });
+
+  it('is unavailable at once on an established connection that cannot send DTMF', async () => {
+    const { session, transceiver, pc } = setup({ withConnectionState: true });
+    pc.setConnectionState('connected');
+    transceiver().dtmf!.canInsertDTMF = false;
+    await expect(session.sendDTMF('1')).rejects.toMatchObject({ kind: 'dtmfUnavailable' });
+  });
+
   it('is unavailable when insertDTMF throws', async () => {
     const { session, transceiver } = setup();
     transceiver().dtmf!.throwOnInsert = true;
