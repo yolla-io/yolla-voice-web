@@ -109,6 +109,20 @@ describe('CallEngine review fixes', () => {
     expect(env.media.remoteOffers).toEqual([]);
   });
 
+  it('a hold requested while a remote offer is being answered waits for the answer', async () => {
+    const env = await connected();
+    env.media.answerDelay = 100;
+    const answering = env.engine.answerRemoteOffer('remote');
+    await sleepReal(10);
+    const hold = env.call.setOnHold(true);
+    await sleepReal(30);
+    expect(env.media.offers).toEqual([]); // no createOffer between the remote offer and our answer
+    await answering;
+    await hold;
+    expect(env.media.offers).toEqual([{ hold: true, iceRestart: false }]);
+    expect(env.call.isOnHold).toBe(true);
+  });
+
   // I2
   it('a rejected hold rolls the media back', async () => {
     const env = await connected();

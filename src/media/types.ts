@@ -106,6 +106,8 @@ export interface MediaSession {
    * `closed` once the session is closed. Calls are serialised.
    */
   setInputDevice?(deviceId: string | null): Promise<void>;
+  /** The capture device in use (`null` = system default), where the session knows it. */
+  readonly inputDeviceId?: string | null;
   /** Routes the remote audio to an output device (`null` = default). Rejects with `outputUnsupported`/`outputUnavailable`. */
   setOutputDevice?(deviceId: string | null): Promise<void>;
   close(): Promise<void>;

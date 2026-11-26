@@ -78,21 +78,11 @@ const delegate: CallDelegate = {
     document.addEventListener('click', () => void resume(), { once: true });
   },
 
-  // The capture device went away (unplugged, permission revoked): the call is still up but nobody hears us. Tell the user and
-  // fall back to the system default microphone, which is what most apps want.
-  callMicrophoneDidEnd: async (call) => {
-    log('warn', 'Microphone ended');
-    showNotice('warn', 'The microphone stopped', 'It was unplugged or its permission was revoked. Switching to the default microphone...');
-    try {
-      await call.setInputDevice(null);
-      els.mic.value = '';
-      showNotice('warn', 'The microphone stopped', 'Now using the system default microphone.');
-      log('info', 'Switched to the default microphone');
-    } catch (e) {
-      noteError('callMicrophoneDidEnd', e);
-      const code = VoiceError.isVoiceError(e) ? e.code : 'error';
-      showNotice('error', 'The microphone stopped', `The default microphone could not be opened (${code}). Pick another microphone under Audio.`, { code });
-    }
+  // The SDK already tried to reopen the microphone (same device, then the default) and failed: the call is still up but
+  // nobody hears us. Let the user plug in or pick another one.
+  callMicrophoneDidEnd: () => {
+    log('warn', 'Microphone ended and could not be reopened');
+    showNotice('error', 'The microphone stopped', 'No microphone could be opened. Plug one in or pick another microphone under Audio.');
   },
 
   callDidFailToConnect: (call, error) => {

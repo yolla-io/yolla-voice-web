@@ -103,7 +103,9 @@ export class HTMLAudioOutput implements AudioOutput {
     try {
       await element.play();
     } catch (error) {
-      this.blockedHandler(error);
+      // Only the autoplay policy is "blocked". An AbortError (a newer srcObject or a pause() interrupted this play) is
+      // superseded by the next play() and must not make the app ask the user to "enable audio".
+      if ((error as { name?: unknown } | null)?.name === 'NotAllowedError') this.blockedHandler(error);
       throw error;
     }
   }
@@ -118,6 +120,8 @@ export interface WebRTCMediaSessionDeps {
    * reject with a `MediaError` (`microphoneDenied`/`microphoneUnavailable`). Without it the input cannot be switched.
    */
   acquireMicrophone?: ((deviceId: string | null) => Promise<MediaStream>) | undefined;
+  /** The device `microphone` was opened on (`null` = system default). */
+  inputDeviceId?: string | null | undefined;
   /** Output device for the remote audio from the start (best effort: a failure is logged, the call goes on). */
   outputDeviceId?: string | null | undefined;
   audioOutput: AudioOutput;
@@ -179,6 +183,11 @@ export class WebRTCMediaSession implements MediaSession {
   private dtmfQueue: Promise<void> = Promise.resolve();
   private cancelDtmf: (() => void) | undefined;
   private closed = false;
+  private currentInputId: string | null = null;
+  /** The last successful `stats()` result, repeated when `getStats` fails once. */
+  private lastStats: MediaStats | undefined;
+  /** The stream made for a remote track that arrived without one; reused when the `track` event repeats. */
+  private trackStream: { track: MediaStreamTrack; stream: MediaStream } | undefined;
 
   constructor(
     private readonly configuration: MediaConfiguration,
@@ -188,6 +197,7 @@ export class WebRTCMediaSession implements MediaSession {
     if (!track) throw new MediaError('microphoneUnavailable', 'no audio track in the microphone stream');
     this.track = track;
     this.liveStream = deps.microphone;
+    this.currentInputId = deps.inputDeviceId ?? null;
     this.pc = deps.createPeerConnection({
       bundlePolicy: 'max-bundle',
       rtcpMuxPolicy: 'require',
@@ -213,7 +223,11 @@ export class WebRTCMediaSession implements MediaSession {
       this.wakeGatheringWaiters();
     };
     this.pc.ontrack = (event) => {
-      const stream = event.streams[0] ?? new MediaStream([event.track]);
+      let stream = event.streams[0];
+      if (!stream) {
+        if (this.trackStream?.track !== event.track) this.trackStream = { track: event.track, stream: new MediaStream([event.track]) };
+        stream = this.trackStream.stream;
+      }
       deps.audioOutput.attach(stream);
     };
     deps.audioOutput.setBlockedHandler?.((error) => {
@@ -466,6 +480,11 @@ export class WebRTCMediaSession implements MediaSession {
     return { orphan: this.transceiver, associated };
   }
 
+  /** The capture device in use (`null` = system default). */
+  get inputDeviceId(): string | null {
+    return this.currentInputId;
+  }
+
   async setMuted(muted: boolean): Promise<void> {
     this.micClosed = muted;
     this.track.enabled = !muted;
@@ -520,6 +539,7 @@ export class WebRTCMediaSession implements MediaSession {
     this.removeTrackHandlers(old);
     this.track = next;
     this.liveStream = stream;
+    this.currentInputId = deviceId;
     this.installTrackHandlers(next);
     stopTracks(oldStream);
     old.stop();
@@ -592,7 +612,7 @@ export class WebRTCMediaSession implements MediaSession {
     } catch (error) {
       // Typically `InvalidStateError` from a peer connection that was closed meanwhile.
       this.log('getStats failed', error);
-      return emptyMediaStats();
+      return this.lastStats ? { ...this.lastStats } : emptyMediaStats();
     }
     const stats = emptyMediaStats();
     const byId = new Map<string, Record<string, unknown>>();
@@ -659,7 +679,8 @@ export class WebRTCMediaSession implements MediaSession {
       const current = num(pair['currentRoundTripTime']);
       if (stats.rttMs === undefined && current !== undefined) stats.rttMs = current * 1000;
     }
-    return stats;
+    this.lastStats = stats;
+    return { ...stats };
   }
 
   async close(): Promise<void> {
@@ -747,12 +768,12 @@ export class WebRTCMediaFactory {
     } = {},
   ) {}
 
-  private pendingMicrophone: MediaStream | undefined;
+  private pendingMicrophone: { stream: MediaStream; deviceId: string | null } | undefined;
   private inFlightPreflight: Promise<void> | undefined;
   /** Bumped by every `preflight` and `cancelPreflight`; a stream that arrives for an older value is discarded. */
   private generation = 0;
 
-  /** `deviceId` `null`/`undefined`: the system default; otherwise exactly that device (never a silent fallback). */
+  /** `deviceId` `null`/`undefined`: the system default; otherwise exactly that device (no fallback here). */
   private async acquireMicrophone(deviceId?: string | null): Promise<MediaStream> {
     const getUserMedia = this.overrides.getUserMedia ?? defaultGetUserMedia;
     try {
@@ -773,17 +794,36 @@ export class WebRTCMediaFactory {
     }
   }
 
+  /**
+   * The microphone for a new call: the configured device, or the system default when the configured one no longer
+   * exists (device ids change when site data is cleared, in private windows, after the device was unplugged). A refused
+   * permission or a busy device is not a reason to switch devices and still fails.
+   */
+  private async acquireConfiguredMicrophone(): Promise<{ stream: MediaStream; deviceId: string | null }> {
+    const configured = this.overrides.inputDeviceId || null;
+    if (configured === null) return { stream: await this.acquireMicrophone(null), deviceId: null };
+    try {
+      return { stream: await this.acquireMicrophone(configured), deviceId: configured };
+    } catch (error) {
+      if (!(error instanceof MediaError && error.kind === 'microphoneUnavailable' && /^(OverconstrainedError|NotFoundError)\b/.test(error.message))) {
+        throw error;
+      }
+      this.overrides.log?.('the configured microphone was not found, using the system default', error);
+      return { stream: await this.acquireMicrophone(null), deviceId: null };
+    }
+  }
+
   async preflight(): Promise<void> {
     this.cancelPreflight();
     const generation = this.generation;
     const attempt = (async () => {
-      const stream = await this.acquireMicrophone(this.overrides.inputDeviceId);
+      const acquired = await this.acquireConfiguredMicrophone();
       if (generation !== this.generation) {
         // Cancelled or superseded while the permission prompt was open: a late grant must not keep the mic live.
-        stopTracks(stream);
+        stopTracks(acquired.stream);
         throw new MediaError('closed', 'preflight cancelled');
       }
-      this.pendingMicrophone = stream;
+      this.pendingMicrophone = acquired;
     })();
     this.inFlightPreflight = attempt;
     try {
@@ -795,27 +835,29 @@ export class WebRTCMediaFactory {
 
   cancelPreflight(): void {
     this.generation += 1;
-    const stream = this.pendingMicrophone;
+    const pending = this.pendingMicrophone;
     this.pendingMicrophone = undefined;
-    stopTracks(stream);
+    stopTracks(pending?.stream);
   }
 
   async makeSession(configuration: MediaConfiguration): Promise<MediaSession> {
     // A preflight still waiting for the prompt: use its result rather than asking the user a second time.
     if (this.inFlightPreflight) await this.inFlightPreflight.catch(() => {});
-    let microphone = this.pendingMicrophone;
+    let acquired = this.pendingMicrophone;
     this.pendingMicrophone = undefined;
-    if (microphone && !isLive(microphone)) {
+    if (acquired && !isLive(acquired.stream)) {
       // Unplugged or revoked since the preflight: ask again instead of building a call on a dead track.
-      stopTracks(microphone);
-      microphone = undefined;
+      stopTracks(acquired.stream);
+      acquired = undefined;
     }
-    microphone ??= await this.acquireMicrophone(this.overrides.inputDeviceId);
+    acquired ??= await this.acquireConfiguredMicrophone();
+    const microphone = acquired.stream;
     let session: WebRTCMediaSession;
     try {
       session = new WebRTCMediaSession(configuration, {
         createPeerConnection: this.overrides.createPeerConnection ?? ((c) => new RTCPeerConnection(c)),
         microphone,
+        inputDeviceId: acquired.deviceId,
         acquireMicrophone: (id) => this.acquireMicrophone(id),
         outputDeviceId: this.overrides.outputDeviceId,
         audioOutput: this.overrides.audioOutput?.() ?? new HTMLAudioOutput(this.overrides.onPlaybackBlocked),

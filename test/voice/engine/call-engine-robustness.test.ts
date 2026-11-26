@@ -102,8 +102,9 @@ describe('CallEngine operation slot (M11)', () => {
 });
 
 describe('CallEngine microphone and playback events', () => {
-  it('microphoneEnded is logged and reported through callMicrophoneDidEnd; the call continues (Q24)', async () => {
+  it('microphoneEnded with a session that cannot switch devices goes straight to callMicrophoneDidEnd; the call continues', async () => {
     const env = new EngineEnvironment();
+    (env.media as { setInputDevice?: unknown }).setInputDevice = undefined;
     await env.connect();
     const before = [...env.delegate.events];
     (env.media as { emit(e: string): void }).emit('microphoneEnded');

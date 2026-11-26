@@ -183,14 +183,16 @@ describe('configured audio devices', () => {
     expect(devices.streams[0]?.tracks[0]?.stopped).toBe(true); // released again when the call did not go on
   });
 
-  it('a configured microphone that is gone rejects connect with microphone_unavailable, nothing is sent', async () => {
+  it('a configured microphone that is gone is replaced by the default; with no microphone at all nothing is sent', async () => {
     const devices = new FakeMediaDevices();
+    devices.devices = devices.devices.filter((d) => d.kind !== 'audioinput');
     vi.stubGlobal('navigator', { mediaDevices: devices });
     const env = new ClientEnv({
       configuration: { audio: { inputDeviceId: 'unplugged' } },
       internals: { mediaFactory: undefined as never },
     });
     await expect(env.client.connect(callToken(), { delegate: env.delegate })).rejects.toMatchObject({ code: 'microphone_unavailable' });
+    expect(devices.requests).toHaveLength(2); // the configured device, then the default
     expect(env.gateway.bearers).toEqual([]);
     await waitUntil(() => env.client.activeCall === undefined);
   });

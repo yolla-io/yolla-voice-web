@@ -612,6 +612,15 @@ describe('M19: stats', () => {
     expect((await session.stats()).rttMs).toBeUndefined();
   });
 
+  it('repeats the last stats when getStats fails once (no false loss spike in the next interval)', async () => {
+    const { session, pc } = setup();
+    pc.statsEntries = { r: { type: 'inbound-rtp', kind: 'audio', packetsReceived: 500, packetsLost: 2, bytesReceived: 9000 } };
+    const good = await session.stats();
+    expect(good.packetsReceived).toBe(500);
+    pc.failGetStats = true;
+    expect(await session.stats()).toEqual(good);
+  });
+
   it('returns empty stats when getStats throws (closed peer connection)', async () => {
     const { session, pc } = setup();
     pc.failGetStats = true;
