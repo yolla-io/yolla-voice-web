@@ -1,15 +1,27 @@
+# `check` (everything fast) and `e2e` (real Chrome) run in parallel on merge requests and the default branch. After both pass
+# on the default branch, `github` copies it to GitHub; a version tag is copied there too, and the GitHub release workflow
+# (.github/workflows/release.yml) builds and publishes it.
+#
+# CI/CD variable for `github`: GITHUB_MIRROR_TOKEN (masked, protected), a GitHub token that may push to GITHUB_REPO
+# (Contents and Workflows: read and write). Protect the `v*` tags in GitLab so that tag pipelines receive it.
+
+variables:
+  GITHUB_REPO: yolla-io/yolla-voice-web
+
 stages:
-  - typecheck
-  - lint
-  - unit
-  - build
-  - package
-  - example
-  - e2e
-  - release
+  - test
+  - publish
+
+# Merge requests, the default branch and version tags only: no second pipeline for a branch with an open merge request.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$/
 
 default:
   image: node:22-bookworm
+  interruptible: true
   before_script:
     - corepack enable pnpm
     - pnpm install --frozen-lockfile --store-dir .pnpm-store
@@ -20,92 +32,65 @@ default:
     paths:
       - .pnpm-store/
 
-typecheck:
-  stage: typecheck
-  needs: []
+.tests:
+  stage: test
+  rules:
+    - if: $CI_COMMIT_TAG == null # a tag is tested by the release workflow on GitHub
+
+# Types, lint, unit tests with the coverage thresholds, the production build, the package checks (public types, size
+# budget, API report, publint, attw) and the example build against the packed SDK.
+check:
+  extends: .tests
   script:
     - pnpm run typecheck
-
-lint:
-  stage: lint
-  needs: []
-  script:
     - pnpm run lint
-
-unit:
-  stage: unit
-  needs: []
-  script:
     - pnpm run coverage --reporter=default --reporter=junit --outputFile.junit=test-results/unit.xml
+    - pnpm run build
+    - pnpm run check:package:dist
+    - pnpm run example:check:dist
   artifacts:
+    when: always
     reports:
       junit: test-results/unit.xml
 
-build:
-  stage: build
-  needs: []
-  script:
-    - unset YOLLA_PLATFORM_API_URL
-    - pnpm run build
-  artifacts:
-    expire_in: 1 week
-    paths:
-      - dist/
-
-.with-build:
-  needs:
-    - job: build
-      artifacts: true
-
-package:
-  stage: package
-  extends: .with-build
-  script:
-    - pnpm run check:package:dist yolla-io-voice-web-sdk.tgz
-  artifacts:
-    expire_in: 1 week
-    paths:
-      - yolla-io-voice-web-sdk.tgz
-
-example:
-  stage: example
-  extends: .with-build
-  script:
-    - pnpm run example:check:dist
-
+# The Playwright suite in Google Chrome against a mock gateway and platform.
 e2e:
-  stage: e2e
-  extends: .with-build
+  extends: .tests
   script:
     - pnpm exec playwright install --with-deps chrome
+    - pnpm run build
     - PLAYWRIGHT_JUNIT_OUTPUT_FILE=test-results/e2e.xml pnpm run test:e2e:dist --reporter=list,junit
   artifacts:
-    when: on_failure
+    when: always
     expire_in: 1 week
     reports:
       junit: test-results/e2e.xml
     paths:
       - test-results/
 
-publish:npm:
-  stage: release
-  before_script:
-    - corepack enable pnpm
-  dependencies:
-    - package
+# Copies the tested default branch (as `main`) or the version tag to GitHub. GitHub is a read-only copy: the branch is
+# force-pushed, so anything committed there directly is replaced.
+github:
+  stage: publish
+  interruptible: false
+  resource_group: github
+  cache: []
+  variables:
+    GIT_DEPTH: 0 # the full history: GitHub refuses a push from a shallow clone
+  needs:
+    - job: check
+      optional: true
+    - job: e2e
+      optional: true
   rules:
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true" && $NPM_TOKEN'
+    - if: $GITHUB_MIRROR_TOKEN && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $GITHUB_MIRROR_TOKEN && $CI_COMMIT_TAG
+  before_script: []
   script:
+    - remote="https://x-access-token:${GITHUB_MIRROR_TOKEN}@github.com/${GITHUB_REPO}.git"
     - |
-      node --input-type=commonjs <<'JS'
-      const pkg = require('./package.json');
-      const tag = process.env.CI_COMMIT_TAG;
-      if (tag !== 'v' + pkg.version) throw new Error('Release tag must match package.json version.');
-      if (pkg.private === true) throw new Error('Package is marked private. Enable publication in package.json first.');
-      JS
-    - |
-      config="$(mktemp)"
-      trap 'rm -f "$config"' EXIT
-      printf '%s\n' '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > "$config"
-      export NPM_CONFIG_USERCONFIG="$config"
-      pnpm publish ./yolla-io-voice-web-sdk.tgz --registry https://registry.npmjs.org --no-git-checks --ignore-scripts
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        git push "$remote" "refs/tags/$CI_COMMIT_TAG:refs/tags/$CI_COMMIT_TAG"
+      else
+        git push --force "$remote" "HEAD:refs/heads/main"
+      fi
