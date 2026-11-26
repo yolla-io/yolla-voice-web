@@ -365,6 +365,10 @@ export class SIPCallSession {
       case Method.INVITE:
         await this.handleIncomingReinvite(request, id);
         return;
+      case Method.CANCEL:
+        // The transaction layer answers a CANCEL that matches a pending INVITE; one that reaches the dialog matches none.
+        await this.reply(request, id, 481);
+        return;
       case Method.UPDATE:
       case Method.PRACK:
       case Method.REFER:
@@ -524,7 +528,10 @@ export class SIPCallSession {
   private async answerIncomingReinvite(request: SIPRequest, id: ServerTransactionID, offer: string): Promise<void> {
     try {
       const answer = await this.delegate.didReceiveOffer(this, offer);
-      if (this.state !== 'confirmed') return;
+      if (this.state !== 'confirmed') {
+        await this.reply(request, id, 487); // the call ended while the answer was being made
+        return;
+      }
       const ok = SIPResponse.to(request, 200);
       ok.headers.add('Contact', this.factory.contact.toString());
       ok.headers.add('Allow', SIPCallSessionAllow);

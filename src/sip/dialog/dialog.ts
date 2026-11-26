@@ -43,7 +43,8 @@ export class SIPDialog {
   }
 
   confirm(response: SIPResponse): void {
-    if (this.routeSet.length === 0) this.routeSet = [...response.recordRoutes].reverse().map((r) => r.uri);
+    // RFC 3261 §13.2.2.4: the 2xx's Record-Route defines the route set, even when an early dialog had one.
+    this.routeSet = [...response.recordRoutes].reverse().map((r) => r.uri);
     this.updateRemoteTarget(response.contacts);
     this.state = 'confirmed';
   }

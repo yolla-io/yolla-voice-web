@@ -1,4 +1,4 @@
-# First call example
+# Examples
 
 Run the minimal browser example to try a call and see the SDK in action. Both example pages use the SDK built from the repository checkout.
 
