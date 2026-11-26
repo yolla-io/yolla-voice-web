@@ -37,6 +37,7 @@ const BRAND = Symbol.for('yolla.voice.VoiceError');
  * `VoiceError.isVoiceError(e)` rather than `instanceof` when the SDK may be loaded twice (ESM and CJS copies).
  */
 export class VoiceError extends Error {
+  /** Stable, machine-readable reason; see `VoiceErrorCode`. */
   readonly code: VoiceErrorCode;
   /** Final SIP status when the gateway refused the call. */
   readonly sipStatus: number | undefined;
@@ -44,7 +45,7 @@ export class VoiceError extends Error {
   declare readonly requestId: string | undefined;
 
   constructor(code: VoiceErrorCode, message: string, sipStatus?: number, requestId?: string) {
-    super(message);
+    super(printable(message, 300));
     this.name = 'VoiceError';
     this.code = code;
     this.sipStatus = sipStatus;
@@ -59,4 +60,10 @@ export class VoiceError extends Error {
       (typeof error === 'object' && error !== null && (error as Record<symbol, unknown>)[BRAND] === true && typeof (error as { code?: unknown }).code === 'string')
     );
   }
+}
+
+/** Server text (SIP reason, platform message) shown to apps: no control characters, bounded length. */
+function printable(text: string, limit: number): string {
+  const clean = String(text).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  return clean.length <= limit ? clean : `${clean.slice(0, limit - 1)}…`;
 }

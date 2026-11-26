@@ -114,6 +114,9 @@ const lossPercent = (lost: number, received: number): number | undefined =>
 /** Roundings like Swift's `.rounded()` (half away from zero) for the non-negative values used here. */
 const roundHalfUp = (x: number): number => Math.floor(x + 0.5);
 
+/** Warning changes kept for the final report: it is sent with `keepalive`, whose body the browser limits to 64 KB. */
+const MAX_TIMELINE = 200;
+
 export class CallStatsAggregator {
   private ringingAt: number | undefined;
   private answeredAt: number | undefined;
@@ -195,7 +198,7 @@ export class CallStatsAggregator {
       const since = this.answeredAt ?? this.startedAt;
       const raised = names(difference(sampleWarnings, this.warnings));
       const cleared = names(difference(this.warnings, sampleWarnings));
-      this.timeline.push({
+      if (this.timeline.length < MAX_TIMELINE) this.timeline.push({
         atSec: Math.floor((at - since) / 1000),
         ...(raised ? { raised } : {}),
         ...(cleared ? { cleared } : {}),

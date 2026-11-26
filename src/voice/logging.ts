@@ -2,22 +2,40 @@ import { type LogLevel, type LogSource, type Logger, levelAtLeast } from '../sip
 
 const LABELS: Record<LogLevel, string> = { trace: 'TRACE', debug: 'DEBUG', info: 'INFO ', warning: 'WARN ', error: 'ERROR' };
 
+/** Key names whose values are secrets, in JSON, query strings and `key=value` pairs (case-insensitive, part of a name). */
+const SECRET_KEY = String.raw`[A-Za-z0-9_-]{0,40}(?:token|secret|password|passwd|credential|jwt|auth|apikey|api_key|username)[A-Za-z0-9_-]{0,40}`;
+
+// Every repetition is bounded: the patterns run on every log line, and a crafted server frame must not make them slow.
 const SECRET_PATTERNS: Array<[RegExp, string]> = [
-  [/(Bearer\s+)[A-Za-z0-9\-._~+/]+=*/gi, '$1***'],
-  [/(response=")[^"]*(")/gi, '$1***$2'],
-  [/("(?:password|credential)"\s*:\s*")[^"]*(")/gi, '$1***$2'],
-  [/((?:password|credential)=)[^\s,;"]+/gi, '$1***'],
-  [/(a=ice-pwd:)[^\s]*/gi, '$1***'],
-  [/eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, '***'],
-  [/("(?:[A-Za-z]+_)?token"\s*:\s*")[^"]*(")/gi, '$1***$2'],
-  [/([?&](?:[A-Za-z]+_)?token=)[^\s&"'#]+/gi, '$1***'],
+  [/(Bearer\s+)[A-Za-z0-9\-._~+/]{1,8192}=*/gi, '$1***'],
+  [/(Basic\s+)[A-Za-z0-9+/]{1,8192}=*/gi, '$1***'],
+  [/(response=")[^"]{0,8192}(")/gi, '$1***$2'],
+  [new RegExp(String.raw`("${SECRET_KEY}"\s{0,10}:\s{0,10}")(?:[^"\\]|\\.){0,8192}(")`, 'gi'), '$1***$2'],
+  [new RegExp(String.raw`('${SECRET_KEY}'\s{0,10}:\s{0,10}')(?:[^'\\]|\\.){0,8192}(')`, 'gi'), '$1***$2'],
+  [new RegExp(String.raw`(\b${SECRET_KEY}=)[^\s&,;"'#]{1,8192}`, 'gi'), '$1***'],
+  [/((?:Cookie|Set-Cookie|X-[A-Za-z0-9-]{0,40}(?:Token|Auth|Key|Secret)[A-Za-z0-9-]{0,40})\s{0,10}:\s{0,10})[^\r\n]{0,8192}/gi, '$1***'],
+  [/(a=ice-pwd:)\S{0,8192}/gi, '$1***'],
+  [/(inline:)[^\s|]{1,8192}/gi, '$1***'],
+  [/eyJ[A-Za-z0-9_-]{0,4096}\.[A-Za-z0-9_-]{1,4096}\.[A-Za-z0-9_-]{0,4096}/g, '***'],
 ];
 
-/** Masks bearer tokens, bare JWTs, JSON and query `token`/`access_token`, digest responses, passwords, TURN credentials and `a=ice-pwd`. */
+/** Longest line kept, in UTF-16 code units; the rest is cut before masking (a server frame can be of any size). */
+export const MAX_LOG_LINE = 8192;
+
+/**
+ * Masks bearer and basic credentials, bare JWTs, values of secret-looking keys (`token`, `accessToken`, `secret`,
+ * `password`, `credential`, `auth…`, TURN `username`) in JSON, query strings and `key=value` pairs, cookies and
+ * `X-…-Token` headers, digest responses, `a=ice-pwd` and SDES `inline:` keys.
+ */
 export function redactSecrets(text: string): string {
   let result = text;
   for (const [pattern, replacement] of SECRET_PATTERNS) result = result.replace(pattern, replacement);
   return result;
+}
+
+/** Cuts a line to `MAX_LOG_LINE`, saying how much was dropped. */
+function capped(text: string): string {
+  return text.length <= MAX_LOG_LINE ? text : `${text.slice(0, MAX_LOG_LINE)} …[${text.length - MAX_LOG_LINE} more characters cut]`;
 }
 
 /** A logger whose lines can be taken out and, once delivered, dropped. */
@@ -66,7 +84,7 @@ export class RingBufferLogger implements ExportableLogger {
 
   log(level: LogLevel, message: () => string, source: LogSource): void {
     if (!levelAtLeast(level, this.minimum)) return;
-    const line = `${this.now().toISOString()} ${LABELS[level]} [${source.module}.${source.component}] ${redactSecrets(message())}`;
+    const line = `${this.now().toISOString()} ${LABELS[level]} [${source.module}.${source.component}] ${redactSecrets(capped(message()))}`;
     this.lines.push(line);
     this.total++;
     this.size += line.length + 1;

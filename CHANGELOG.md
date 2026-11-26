@@ -25,7 +25,7 @@ First release.
   platform during and after the call. The SDK attempts to send a final report when the page closes.
 - Diagnostic log kept in memory with secrets masked; sent to the platform after a call when the platform asks for it. The `uploadLogs`
   option (default `true`) turns this off.
-- `platformURL` and `app` options, `VoiceClient.dispose()` and `resetDeviceIdentity()`.
+- `app` option, `VoiceClient.dispose()` and `resetDeviceIdentity()`. The platform address is fixed when the SDK is built.
 - Typed `VoiceError` with stable codes, platform request IDs when available and `VoiceError.isVoiceError()`.
 - ESM and CJS builds with type declarations, no runtime dependencies, about 36 KB gzipped.
 - An example softphone app (`example/`) and documentation under `docs/`.
@@ -41,7 +41,12 @@ First release.
 - The call token is not reachable from public objects (`#private` fields); it does not appear in `JSON.stringify` or `console.log` output.
 - CR and LF are rejected when serializing and parsing SIP messages.
 - `to`, `jti` and the gateway URL are validated before any network request.
-- JWTs, ICE passwords and `Authorization` headers are redacted in the SDK's log.
+- JWTs, ICE passwords and `Authorization` headers are redacted in the SDK's log, together with other secret-looking values (keys
+  containing `token`, `secret`, `password`, `credential` or `auth`, Basic credentials, cookies, `X-…-Token` headers, SDES keys).
+- Log lines are capped at 8 KB and SIP frames over 64 KB are dropped; each call uploads only its own log.
+- Server-provided error codes and messages are validated and trimmed before they reach the app; unexpected internal errors carry
+  no internal text. Exceptions thrown by app callbacks are logged by type only.
+- ICE servers from the gateway must be `stun:`/`turn:`/`turns:` URLs (at most 10). The package ships no source maps.
 
 [Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/yolla-io/yolla-voice-web/releases/tag/v1.0.0

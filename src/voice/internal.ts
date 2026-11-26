@@ -46,7 +46,7 @@ export interface VoiceClientInternals {
   networkMonitorFactory?: () => NetworkPathMonitoring;
   sipTransportFactory?: (wssURL: string) => SIPTransport;
   fetch?: FetchLike;
-  /** Overrides `platformURL` without the `https:` check. */
+  /** Overrides the platform address (tests only). */
   apiURL?: string;
   logger?: Logger;
   deviceIdentity?: DeviceIdentity;

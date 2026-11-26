@@ -296,22 +296,9 @@ test.describe('a call through the public API', () => {
     expect((await farStats(peer)).packetsReceived).toBeGreaterThan(before);
   });
 
-  test('platformURL option: a custom https platform base is used for the gateway request and the reports', async ({ env }) => {
-    const { page, gw } = env;
-    const { installPlatform } = await import('../support/platform');
-    const custom = await installPlatform(page, gw.wssURL, 'https://platform.e2e.test/v9');
-    await env.create({ platformURL: 'https://platform.e2e.test/v9' });
-    await env.connect();
-    await env.waitEvent('connected');
-    await page.evaluate(() => window.app.activeCall().hangup());
-    await expect.poll(() => custom.statsFinal.length, { timeout: 10_000 }).toBe(1);
-    expect(custom.gatewayRequests).toHaveLength(1);
-    expect(env.platform.gatewayRequests).toHaveLength(0);
-  });
-
   test('interval statistics are posted while connected (short window through the internal seam)', async ({ env }) => {
     const { page, platform } = env;
-    await page.evaluate(() => window.app.createInternal({ platformURL: 'https://platform.yolla.io/api' }, { statsWindow: 1500 }));
+    await page.evaluate(() => window.app.createInternal({}, { statsWindow: 1500 }));
     const { token } = await env.connect();
     await env.waitEvent('connected');
     await expect.poll(() => platform.statsInterval.length, { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
@@ -339,7 +326,7 @@ test.describe('the page goes away mid-call', () => {
       const real = await startHttpsPlatform(gw.wssURL);
       try {
         gw.config.autoAnswer = phase === 'connected';
-        await env.create({ platformURL: real.baseURL });
+        await page.evaluate((apiURL) => window.app.createInternal({}, { apiURL }), real.baseURL);
         const { token } = await env.connect();
         await env.waitEvent(phase === 'connected' ? 'connected' : 'ringing');
         if (phase === 'connected') await page.waitForTimeout(500);

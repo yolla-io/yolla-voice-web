@@ -554,6 +554,29 @@ describe('WebSocketTransport hardening', () => {
     });
   });
 
+  it('drops a frame over 64 KB instead of parsing it', async () => {
+    const lines: string[] = [];
+    const sockets = new FakeWebSocketFactory();
+    const transport = new WebSocketTransport({
+      url: URL_,
+      clock: new TestClock(),
+      webSocketFactory: sockets.create,
+      logger: { log: (level, message) => void lines.push(`${level} ${message()}`) },
+    });
+    const received: unknown[] = [];
+    void (async () => {
+      for await (const e of transport.events) if (e.type === 'received') received.push(e);
+    })();
+    const connect = transport.connect();
+    sockets.last.open();
+    await connect;
+    sockets.last.push('x'.repeat(70_000));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(received).toEqual([]);
+    expect(lines.some((l) => l.startsWith('warning') && l.includes('70000-character frame'))).toBe(true);
+    await transport.disconnect();
+  });
+
   describe('binary frames (low 4)', () => {
     it('sets binaryType to arraybuffer and decodes such frames', async () => {
       const env = makeEnv();

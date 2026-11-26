@@ -29,7 +29,7 @@ src/index.ts  ──exports──▶  src/voice            public API, call engi
    `invalid_token` naming the claim. `jti` and `to` must be valid SIP user characters; this is checked before any network request or
    microphone prompt.
 2. **Microphone check**, before network activity. Cancellation stops waiting for a browser permission prompt and releases any stream granted later.
-3. **Gateway lookup.** `POST {platformURL}/v1/gateway` with the token as a bearer credential: a JSON body with the device id
+3. **Gateway lookup.** `POST {platform}/v1/gateway` (the platform address is fixed when the SDK is built) with the token as a bearer credential: a JSON body with the device id
    (`urn:uuid:<instance>`), device and app descriptions and the SDK name and version. The answer carries the WebSocket URL, the SIP
    domain and URI, and ICE servers. The request has a 15 second timeout and is retried (up to two extra attempts) on 408, 429, 500,
    502, 503, 504 and dropped connections. It is not cached: every call asks again. A platform error envelope becomes
@@ -105,7 +105,7 @@ Statistics are sent in token mode only, through the platform HTTP API.
 - **The token is not reachable from public objects.** It lives in `#private` fields, `Call` has no engine property, and neither
   `JSON.stringify` nor Node's `util.inspect` shows it (covered by tests).
 - **CR/LF rejection.** The SIP parser and serializer reject CR and LF in header and URI values, so a crafted value cannot inject headers.
-- **Input validation before the network.** `to`, `jti` and the gateway URL are validated; the gateway WebSocket URL must be `wss:`; `platformURL` must be `https:`.
+- **Input validation before the network.** `to`, `jti` and the gateway URL are validated; the gateway WebSocket URL must be `wss:` and its ICE servers `stun:`/`turn:`/`turns:` URLs; SIP frames over 64 KB are dropped.
 - **Redaction.** The SDK's log masks JWTs, ICE passwords (`a=ice-pwd`), TURN credentials and `Authorization` headers. The log is a ring buffer in
   memory, not readable by the application. It leaves the page only as the zip sent to the platform after a call when the platform asks for it (`uploadLogs: false` turns that off).
 - **Device identity.** One random UUID in `localStorage`, resettable with `resetDeviceIdentity()`.

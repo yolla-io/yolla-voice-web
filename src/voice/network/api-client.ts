@@ -36,8 +36,9 @@ export function errorFromHTTP(status: number, body: string | undefined, response
     envelope = undefined;
   }
   const requestId = responseRequestId ?? (typeof envelope?.requestId === 'string' ? envelope.requestId : undefined);
-  if (envelope && typeof envelope.code === 'string' && typeof envelope.message === 'string') {
-    return new VoiceError(envelope.code, envelope.message, undefined, requestId);
+  const code = typeof envelope?.code === 'string' ? Errors.serverCode(envelope.code) : undefined;
+  if (envelope && code && typeof envelope.message === 'string') {
+    return new VoiceError(code, envelope.message, undefined, requestId);
   }
   if (status === 401) return new VoiceError('invalid_token', 'Authentication failed', undefined, requestId);
   return new VoiceError(`http_${status}`, `Platform HTTP API answered ${status}`, undefined, requestId);
@@ -173,7 +174,7 @@ export class APIClient {
       },
       () => {},
     );
-    const headers: Record<string, string> = { Authorization: `Bearer ${bearer}` };
+    const headers: Record<string, string> = { Authorization: `Bearer ${bearer}`, Accept: 'application/json' };
     if (contentType) headers['Content-Type'] = contentType;
     try {
       const response = await this.fetchImpl(`${this.baseURL}${path}`, {

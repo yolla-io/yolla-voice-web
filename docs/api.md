@@ -29,15 +29,14 @@ Reuse one client per page or component. Each client supports one call at a time.
 const client = new VoiceClient({ app: { name: 'MyApp', version: '1.0.0' } });
 ```
 
-The constructor also accepts no arguments. An invalid `platformURL` throws a `VoiceError` with code `invalid_argument`.
-Read the options through `client.configuration` (`Readonly<VoiceClientConfiguration>`).
+The constructor also accepts no arguments. It opens nothing and sends nothing; the SDK always talks to the Yolla platform
+(`https://platform.yolla.io/api`), which an app cannot change.
 
 ### `VoiceClientConfiguration`
 
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `app` | `{ name?, version?, build?, bundleId? }` | host name (`WebApp` if unknown), version `0` | Describes your app in the SIP `User-Agent` and in the platform's device record (`bundleId` defaults to the host name) |
-| `platformURL` | `string` | `https://platform.yolla.io/api` in the standard build | Trusted base URL of the Client HTTP API. HTTPS only. With a fixed-platform build, use the build's configured address. |
 | `audio` | `{ inputDeviceId?, outputDeviceId? }` | system defaults | Devices for the next calls. A microphone that no longer exists is replaced by the system default (`call.inputDeviceId` is then `null`). An output device the browser cannot select is logged and ignored |
 | `uploadLogs` | `boolean` | `true` | Send the SDK's diagnostic log to the platform after a call when the platform asks for it (see [Privacy](#privacy)); `false` never sends it |
 | `onAudioDevicesChanged` | `() => void` | none | A device was plugged in or removed (`devicechange`); refresh your pickers. Removed by `dispose()`. An exception thrown here is logged |
@@ -183,10 +182,22 @@ Use `VoiceError.isVoiceError(e)` so the check also works if ESM and CJS copies o
 
 ## Privacy
 
-One random UUID is kept in `localStorage` (`yolla.voice.instance-id`) and sent to the platform as the device id, together with the
-page's host name, the browser name and major version, the OS name, language and time zone. `resetDeviceIdentity()` forgets the id.
-The SDK's own log is kept in memory only (this page session; about 250 000 characters), with tokens and credentials masked, and the
-application cannot read it. When the platform asks for it (`sendLogsAfterCall` in the gateway answer), the SDK sends it after the call,
-one zip with the call token as bearer and your device id, to `POST /v1/logs`. The log contains dialled
-numbers, network addresses and the browser model. Delivered lines are dropped; a failed upload is not retried. Pass
-`uploadLogs: false` in the configuration to never send it.
+What the SDK stores and sends, and nothing else:
+
+| Data | Where it goes |
+| --- | --- |
+| A random UUID, kept in `localStorage` (`yolla.voice.instance-id`) | The platform (device id) and the SIP `Contact` (`+sip.instance`). `resetDeviceIdentity()` forgets it |
+| Browser name and major version, OS name and version, the browser language (`en-US` gives language `en` and country `US`), time zone, the network type when the browser reports it (`wifi`, `cellular`, …) | The platform, in the gateway request (`POST /v1/gateway`) |
+| `app.bundleId`, `app.version`, `app.build` from your configuration; without `bundleId`, the page's host name | The platform, in the gateway request |
+| `app.name` (without it, the page's host name), `app.version`, `app.build`, the browser and the SDK version | The SIP `User-Agent` header, sent to the gateway |
+| Call statistics (packets, jitter, round-trip time, codec, quality warnings, end reason) | The platform, during and after the call |
+| The call's diagnostic log | The platform, only when it asks for it (below) |
+
+The call token is sent only as a bearer credential, over HTTPS and the secure WebSocket; it never appears in a URL or in the log.
+Requests use `credentials: 'omit'`: no cookies.
+
+The SDK's diagnostic log is kept in memory only (this page session; about 250 000 characters), with tokens, credentials and
+other secrets masked, and the application cannot read it. Each call starts a fresh log. When the platform asks for it
+(`sendLogsAfterCall` in the gateway answer), the SDK sends that call's log after the call, as one zip with the call token as bearer
+and the device id, to `POST /v1/logs`. It contains the dialled number, network addresses and the browser model. A failed upload is
+not retried. Pass `uploadLogs: false` in the configuration to never send it.

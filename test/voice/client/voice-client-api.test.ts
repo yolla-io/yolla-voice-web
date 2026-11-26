@@ -114,7 +114,8 @@ describe('delegate gets the real Call (M3)', () => {
       const invite = await env.nextRequest(0, 'INVITE');
       env.transport.receive(response(200, invite, { sdp: 'v=0\r\n' }));
       await waitUntil(() => called);
-      await waitUntil(() => env.logger.lines.some((l) => l.message.includes('delegate callback rejected: Error: app bug')), 'rejection not logged');
+      await waitUntil(() => env.logger.lines.some((l) => l.message.includes('delegate callback rejected: Error')), 'rejection not logged');
+      expect(env.logger.lines.some((l) => l.message.includes('app bug'))).toBe(false); // the app's own text never reaches the SDK log
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(unhandled).toEqual([]);
     } finally {
@@ -215,22 +216,26 @@ describe('validation before any network or prompt (M4, M6)', () => {
     expect(() => decodeGateway({ ttl: 1, sip: { wssUrl: 'wss://g.example.com/sip', domain, uri: 'sip:u@d' } })).toThrow(expect.objectContaining({ code: 'protocol_error' }));
   });
 
+  it('ICE servers must be STUN/TURN URLs, at most 10', async () => {
+    const { decodeGateway } = await import('../../../src/voice/network/requests');
+    const gw = (iceServers: unknown) => decodeGateway({ ttl: 1, sip: { wssUrl: 'wss://g.example.com/sip', domain: 'd.example.com', uri: 'sip:u@d' }, iceServers });
+    expect(gw([{ urls: ['stun:s.example.com:3478', 'turns:t.example.com:443?transport=tcp'], username: 'u', credential: 'c' }]).iceServers).toHaveLength(1);
+    for (const bad of [[{ urls: ['https://x'] }], [{ urls: ['javascript:alert(1)'] }], [{ urls: [] }], Array.from({ length: 11 }, () => ({ urls: ['stun:s'] }))]) {
+      expect(() => gw(bad)).toThrow(expect.objectContaining({ code: 'protocol_error' }));
+    }
+  });
+
   it.each(['sip-fra.example.com', 'sip.example.com:5061', '203.0.113.7', '[2001:db8::1]:443'])('a gateway domain %s is accepted', async (domain) => {
     const { decodeGateway } = await import('../../../src/voice/network/requests');
     expect(decodeGateway({ ttl: 1, sip: { wssUrl: 'wss://g.example.com/sip', domain, uri: 'sip:u@d' } }).sip.domain).toBe(domain);
   });
 });
 
-describe('platformURL', () => {
-  it('must be https', () => {
-    expect(() => new VoiceClient({ platformURL: 'http://platform.example.com/api' })).toThrow(expect.objectContaining({ code: 'invalid_argument' }));
-    expect(() => new VoiceClient({ platformURL: 'nonsense' })).toThrow(expect.objectContaining({ code: 'invalid_argument' }));
-  });
-
-  it('is the base of the gateway request', async () => {
+describe('platform address', () => {
+  it('is fixed: a platformURL passed by the app is ignored', async () => {
     const urls: string[] = [];
     const env = new ClientEnv({
-      configuration: { platformURL: 'https://platform.staging.example.com/api' },
+      configuration: { platformURL: 'https://attacker.example.com/api' } as never,
       internals: {
         gatewayNetwork: undefined as never,
         apiURL: undefined as never,
@@ -241,7 +246,7 @@ describe('platformURL', () => {
       },
     });
     await env.client.connect(callToken(), {});
-    expect(urls).toEqual(['https://platform.staging.example.com/api/v1/gateway']);
+    expect(urls).toEqual(['https://platform.yolla.io/api/v1/gateway']);
   });
 });
 

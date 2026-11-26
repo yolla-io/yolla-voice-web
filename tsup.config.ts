@@ -22,7 +22,8 @@ export default defineConfig({
   entry: ['src/index.ts'],
   format: ['esm', 'cjs'],
   dts: { compilerOptions: { ignoreDeprecations: '6.0' } },
-  sourcemap: true,
+  // No source maps: without the sources they help nobody, and they list the SDK's internal file layout.
+  sourcemap: false,
   clean: true,
   target: 'es2022',
   minify: false,

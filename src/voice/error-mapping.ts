@@ -81,13 +81,19 @@ function rejectionMessage(phrase: string, headers: SIPHeaders): string {
   return phrase === '' ? text : `${phrase}: ${text}`;
 }
 
+/** A machine code from the server (`X-Error-Code`, the platform's error envelope), or `undefined` when it is not one. */
+export function serverCode(value: string | undefined): string | undefined {
+  const code = value?.trim();
+  return code && /^[a-z0-9_]{1,64}$/.test(code) ? code : undefined;
+}
+
 /** Maps a SIP-layer error, reading `X-Error-Code` and the `Reason` text when the gateway sent them. */
 export function fromSIP(error: SIPError): VoiceError {
   switch (error.kind) {
     case 'rejected': {
       const status = error.details.status ?? 0;
       const headers = error.details.headers;
-      const code = headers?.get('X-Error-Code') ?? `sip_${status}`;
+      const code = serverCode(headers?.get('X-Error-Code')) ?? `sip_${status}`;
       const phrase = error.details.reason ?? '';
       const message = headers ? rejectionMessage(phrase, headers) : phrase;
       return new VoiceError(code, message, status);
@@ -135,5 +141,5 @@ export function toVoiceError(error: unknown): VoiceError {
   if (VoiceError.isVoiceError(error)) return error;
   if (error instanceof SIPError) return fromSIP(error);
   if (error instanceof MediaError) return fromMedia(error);
-  return new VoiceError('unknown', error instanceof Error ? error.message : String(error));
+  return new VoiceError('unknown', 'Internal error'); // the original text may describe SDK internals; it is not passed on
 }

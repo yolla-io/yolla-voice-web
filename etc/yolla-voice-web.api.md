@@ -49,20 +49,16 @@ export interface CallDelegate {
 // @public
 export type CallEndReason = 'localHangup' | 'remoteHangup' | 'busy' | 'noAnswer' | 'rejected' | 'failed' | 'cancelled';
 
-// @public (undocumented)
+// @public
 export type CallerID =
-/** `From: "Anonymous" <sip:anonymous@anonymous.invalid>` with `Privacy: id`. */
+/** The number is withheld. */
     {
     kind: 'anonymous';
 }
-/** `From: <sip:4917612345678@domain>`: a number verified for this account on the platform, written as given. */
+/** A number verified for the account on the platform, written as the token gives it. */
 | {
     kind: 'verified';
     number: string;
-}
-/** `From: <sip:identity@domain>`, the identity the client authenticates with. */
-| {
-    kind: 'identity';
 };
 
 // @public
@@ -93,7 +89,7 @@ export interface CallStats {
     warnings: ReadonlySet<CallQualityWarning>;
 }
 
-// @public (undocumented)
+// @public
 export interface ConnectOptions {
     delegate?: CallDelegate;
     signal?: AbortSignal;
@@ -117,8 +113,6 @@ export const SDK_VERSION: string;
 export class VoiceClient {
     constructor(configuration?: VoiceClientConfiguration);
     get activeCall(): Call | undefined;
-    // (undocumented)
-    readonly configuration: Readonly<VoiceClientConfiguration>;
     connect(callToken: string, options?: ConnectOptions): Promise<Call>;
     disconnect(): Promise<void>;
     dispose(): Promise<void>;
@@ -129,7 +123,7 @@ export class VoiceClient {
     static supportsOutputDeviceSelection(): boolean;
 }
 
-// @public (undocumented)
+// @public
 export interface VoiceClientConfiguration {
     app?: {
         name?: string;
@@ -142,14 +136,12 @@ export interface VoiceClientConfiguration {
         outputDeviceId?: string;
     };
     onAudioDevicesChanged?: () => void;
-    platformURL?: string;
     uploadLogs?: boolean;
 }
 
 // @public
 export class VoiceError extends Error {
     constructor(code: VoiceErrorCode, message: string, sipStatus?: number, requestId?: string);
-    // (undocumented)
     readonly code: VoiceErrorCode;
     static isVoiceError(error: unknown): error is VoiceError;
     readonly requestId: string | undefined;
