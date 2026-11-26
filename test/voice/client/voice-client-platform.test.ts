@@ -531,12 +531,11 @@ class RecordingLogsNetwork implements LogsNetwork {
 }
 
 describe('VoiceClient log upload', () => {
-  function setup(o: { sendLogsAfterCall?: boolean; uploadLogs?: boolean } = {}) {
+  function setup(o: { sendLogsAfterCall?: boolean } = {}) {
     const logs = new RecordingLogsNetwork();
     const logger = new RingBufferLogger();
     const env = new ClientEnv({
       gateway: makeGateway({ sendLogsAfterCall: o.sendLogsAfterCall ?? true }),
-      configuration: o.uploadLogs === undefined ? {} : { uploadLogs: o.uploadLogs },
       internals: { logger, logsNetwork: logs },
     });
     return { env, logs, logger };
@@ -564,11 +563,15 @@ describe('VoiceClient log upload', () => {
     expect(logs.uploads).toEqual([]);
   });
 
-  it('does nothing when the app turned it off', async () => {
-    const { env, logs } = setup({ uploadLogs: false });
+  it('cannot be turned off by the app (the platform decides, as on iOS)', async () => {
+    const logs = new RecordingLogsNetwork();
+    const env = new ClientEnv({
+      gateway: makeGateway({ sendLogsAfterCall: true }),
+      configuration: { uploadLogs: false } as never,
+      internals: { logger: new RingBufferLogger(), logsNetwork: logs },
+    });
     await env.placeAndEndCall();
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(logs.uploads).toEqual([]);
+    await waitUntil(() => logs.uploads.length === 1, 'no upload');
   });
 
   it('keeps the lines when the upload fails, and says so', async () => {

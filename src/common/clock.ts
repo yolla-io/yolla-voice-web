@@ -1,3 +1,12 @@
+//
+// Copyright (c) 2026 Yolla Calls International OÜ. All rights reserved.
+// Author: Yuriy Korolik
+//
+// This file is part of the Yolla Voice SDK, proprietary software of Yolla Calls International OÜ.
+// It may be used, copied, modified or distributed only under a commercial license
+// agreement with Yolla Calls International OÜ. See the LICENSE file in the repository root.
+//
+
 /** Time source of the SIP layer. Production uses `SystemClock`; tests drive `TestClock` by hand. */
 export interface Clock {
   /** Resolves after `ms`; rejects with an `AbortError` when `signal` aborts first. */

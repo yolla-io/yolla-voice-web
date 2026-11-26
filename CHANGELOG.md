@@ -23,8 +23,7 @@ First release.
 - Audio playback recovery: `callAudioPlaybackBlocked` and `Call.resumeAudio()`.
 - Call quality: `Call.stats()`, quality warnings (`high_rtt`, `high_jitter`, `high_packet_loss`, `low_mos`) and statistics reported to the
   platform during and after the call. The SDK attempts to send a final report when the page closes.
-- Diagnostic log kept in memory with secrets masked; sent to the platform after a call when the platform asks for it. The `uploadLogs`
-  option (default `true`) turns this off.
+- Diagnostic log kept in memory with secrets masked; sent to the platform after a call when the platform asks for it.
 - `app` option, `VoiceClient.dispose()` and `resetDeviceIdentity()`. The platform address is fixed when the SDK is built.
 - Typed `VoiceError` with stable codes, platform request IDs when available and `VoiceError.isVoiceError()`.
 - ESM and CJS builds with type declarations, no runtime dependencies, about 36 KB gzipped.

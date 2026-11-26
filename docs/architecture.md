@@ -107,7 +107,7 @@ Statistics are sent in token mode only, through the platform HTTP API.
 - **CR/LF rejection.** The SIP parser and serializer reject CR and LF in header and URI values, so a crafted value cannot inject headers.
 - **Input validation before the network.** `to`, `jti` and the gateway URL are validated; the gateway WebSocket URL must be `wss:` and its ICE servers `stun:`/`turn:`/`turns:` URLs; SIP frames over 64 KB are dropped.
 - **Redaction.** The SDK's log masks JWTs, ICE passwords (`a=ice-pwd`), TURN credentials and `Authorization` headers. The log is a ring buffer in
-  memory, not readable by the application. It leaves the page only as the zip sent to the platform after a call when the platform asks for it (`uploadLogs: false` turns that off).
+  memory, not readable by the application. It leaves the page only as the zip sent to the platform after a call when the platform asks for it.
 - **Device identity.** One random UUID in `localStorage`, resettable with `resetDeviceIdentity()`.
 - **Readable code.** The SIP stack ships as readable JavaScript (minified at most); nothing is obfuscated.
 - **Dependencies.** No runtime dependencies, and no Digest or MD5 code: the SDK authenticates with the call token only. The size of

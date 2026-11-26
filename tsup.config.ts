@@ -28,8 +28,7 @@ export default defineConfig({
   target: 'es2022',
   minify: false,
   define: { __YOLLA_PLATFORM_API_URL__: platformURL === undefined ? 'undefined' : JSON.stringify(platformURL) },
-  // Source maps without the embedded sources (the sources are not published).
-  esbuildOptions(options) {
-    options.sourcesContent = false;
+  banner: {
+    js: '/*! @yolla-io/yolla-voice-web | Copyright (c) 2026 Yolla Calls International OÜ. All rights reserved. See LICENSE. */',
   },
 });

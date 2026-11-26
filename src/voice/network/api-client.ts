@@ -1,3 +1,12 @@
+//
+// Copyright (c) 2026 Yolla Calls International OÜ. All rights reserved.
+// Author: Yuriy Korolik
+//
+// This file is part of the Yolla Voice SDK, proprietary software of Yolla Calls International OÜ.
+// It may be used, copied, modified or distributed only under a commercial license
+// agreement with Yolla Calls International OÜ. See the LICENSE file in the repository root.
+//
+
 import { type Clock, SystemClock, isAbortError } from '../../common/clock';
 import { ComponentLogger, type Logger, NoopLogger } from '../../sip/logger';
 import { VoiceError } from '../error';
