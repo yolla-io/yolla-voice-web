@@ -1,34 +1,83 @@
-# Publishes a release when a version tag arrives (pushed in GitLab and copied here by the GitLab CI job `github`):
-# checks, npm package with provenance, GitHub release with the CHANGELOG notes and the package attached.
-# A tag vX.Y.Z must match "version" in package.json; vX.Y.Z-beta.N goes to the npm "next" dist-tag as a pre-release.
-# Re-running the workflow for a tag skips what already exists (the npm version, the GitHub release).
+# Releases a new version. GitLab CI copies the tested main branch here; when "version" in package.json has no tag vX.Y.Z yet,
+# this workflow runs the checks, publishes the npm package with provenance, and creates the tag and a GitHub release with
+# the CHANGELOG notes and the package attached. Pushes that do not change the version end after the first job.
+# A version such as 1.1.0-beta.1 goes to the npm "next" dist-tag as a pre-release. A re-run skips what already exists.
 #
-# npm authentication: trusted publishing (OIDC, no stored secret) once it is configured for this repository and workflow on
-# npmjs.com. Until then (the very first publish) add an npm automation token as the NPM_TOKEN repository secret, and delete
-# the secret when trusted publishing is on.
+# npm authentication: the NPM_TOKEN repository secret (an npm granular token that may publish @yolla-io packages). Later,
+# trusted publishing (OIDC) can replace it: on npmjs.com, package Settings → Trusted publishing → GitHub Actions:
+# yolla-io / yolla-voice-web / release.yml; then delete the secret, nothing here changes.
 name: Release
 
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    branches:
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
+  version:
+    name: New version?
+    runs-on: ubuntu-24.04
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      dist_tag: ${{ steps.version.outputs.dist_tag }}
+      package: ${{ steps.version.outputs.package }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read package.json and look for the tag
+        id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::package.json version $version is not X.Y.Z or X.Y.Z-pre.N"
+            exit 1
+          fi
+          tag="v$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "$tag is already released"
+            release=false
+          else
+            echo "$tag is new: releasing"
+            release=true
+          fi
+          case "$version" in
+            *-*) prerelease=true; dist_tag=next ;;
+            *) prerelease=false; dist_tag=latest ;;
+          esac
+          {
+            echo "release=$release"
+            echo "version=$version"
+            echo "tag=$tag"
+            echo "prerelease=$prerelease"
+            echo "dist_tag=$dist_tag"
+            echo "package=yolla-io-voice-web-sdk-$version.tgz"
+          } >> "$GITHUB_OUTPUT"
+
   release:
+    name: Release ${{ needs.version.outputs.tag }}
+    needs: version
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
-      contents: write # create the GitHub release
+      contents: write # create the tag and the GitHub release
       id-token: write # npm trusted publishing and provenance
     env:
       PACKAGE_NAME: '@yolla-io/voice-web-sdk'
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
+      PACKAGE_FILE: ${{ needs.version.outputs.package }}
     steps:
       - uses: actions/checkout@v4
 
@@ -42,31 +91,8 @@ jobs:
           npm install -g npm@11 # trusted publishing needs npm 11.5.1 or later
           corepack enable pnpm
 
-      - name: Check the tag against package.json
-        id: version
-        run: |
-          version="$(node -p "require('./package.json').version")"
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
-            exit 1
-          fi
-          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
-            echo "::error::$version is not a release version (X.Y.Z or X.Y.Z-pre.N)"
-            exit 1
-          fi
-          case "$version" in
-            *-*) prerelease=true; dist_tag=next ;;
-            *) prerelease=false; dist_tag=latest ;;
-          esac
-          {
-            echo "version=$version"
-            echo "prerelease=$prerelease"
-            echo "dist_tag=$dist_tag"
-            echo "package=yolla-io-voice-web-sdk-$version.tgz"
-          } >> "$GITHUB_OUTPUT"
-
       - name: Release notes from CHANGELOG.md
-        run: node scripts/release-notes.mjs "${{ steps.version.outputs.version }}" > "$RUNNER_TEMP/notes.md"
+        run: node scripts/release-notes.mjs "$VERSION" > "$RUNNER_TEMP/notes.md"
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -75,7 +101,7 @@ jobs:
         run: pnpm run check
 
       - name: Package checks and archive
-        run: pnpm run check:package:dist "${{ steps.version.outputs.package }}"
+        run: pnpm run check:package:dist "$PACKAGE_FILE"
 
       - name: Example build
         run: pnpm run example:check:dist
@@ -88,24 +114,18 @@ jobs:
       - name: Publish to npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
           if npm view "$PACKAGE_NAME@$VERSION" version >/dev/null 2>&1; then
             echo "$PACKAGE_NAME@$VERSION is already on npm, skipping"
             exit 0
           fi
-          npm publish "./${{ steps.version.outputs.package }}" \
-            --access public --provenance --ignore-scripts --tag "${{ steps.version.outputs.dist_tag }}"
+          npm publish "./$PACKAGE_FILE" --access public --provenance --ignore-scripts --tag "${{ needs.version.outputs.dist_tag }}"
 
-      - name: GitHub release
+      - name: Tag and GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "Release $GITHUB_REF_NAME already exists, skipping"
-            exit 0
-          fi
           flags=()
-          if [ "${{ steps.version.outputs.prerelease }}" = "true" ]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" "${{ steps.version.outputs.package }}" \
-            --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+          if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then flags+=(--prerelease); fi
+          gh release create "$TAG" "$PACKAGE_FILE" \
+            --target "$GITHUB_SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
