@@ -214,8 +214,8 @@ export class VoiceClient {
    * Places the call the token was issued for. The destination (`to`), the caller id (`cli`) and the call id (`jti`) are
    * read from the token payload (not verified); the token goes to the platform and the gateway as a bearer credential.
    *
-   * Resolves with the `Call` once its SIP session exists, that is after the gateway connection (and REGISTER, unless
-   * turned off) succeeded and the INVITE was created and sent. The call is then ringing or about to ring, not answered:
+   * Resolves with the `Call` once the call has been placed: the connection to the gateway is up and the call request
+   * was sent. The call is then ringing or about to ring, not answered:
    * follow it through the delegate. The same `Call` is the first argument of every delegate callback, so a delegate
    * may use it before this promise settles.
    *
