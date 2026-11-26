@@ -7,7 +7,7 @@
 // agreement with Yolla Calls International OÜ. See the LICENSE file in the repository root.
 //
 
-export type SDPDirection = 'sendrecv' | 'sendonly' | 'recvonly' | 'inactive';
+type SDPDirection = 'sendrecv' | 'sendonly' | 'recvonly' | 'inactive';
 
 const DIRECTIONS = new Set<string>(['sendrecv', 'sendonly', 'recvonly', 'inactive']);
 

@@ -23,7 +23,7 @@ import { provideInternals } from './internals-registry';
 import { type VoiceClientConfiguration, VoiceClient } from './voice-client';
 
 /** The slice of `navigator.mediaDevices` the client touches. */
-export interface MediaDevicesProbe {
+interface MediaDevicesProbe {
   getUserMedia?: unknown;
   enumerateDevices?: () => Promise<ReadonlyArray<{ deviceId: string; label: string; kind: string }>>;
   addEventListener?: (type: string, listener: () => void) => void;

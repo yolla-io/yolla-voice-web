@@ -5,6 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-11-26
+
+### Changed
+
+- Internal cleanup: SDK internals no longer export helpers that only their own module uses. The public API and behaviour are
+  unchanged.
+
 ## [1.0.2] - 2026-11-26
 
 ### Fixed
@@ -70,7 +77,8 @@ First release.
   no internal text. Exceptions thrown by app callbacks are logged by type only.
 - ICE servers from the gateway must be `stun:`/`turn:`/`turns:` URLs (at most 10). The package ships no source maps.
 
-[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/yolla-io/yolla-voice-web/releases/tag/v1.0.0
