@@ -45,7 +45,7 @@ export function parseCallToken(input: unknown): CallToken {
 }
 
 /** The JWT payload segment (base64url), decoded without verifying the signature. */
-export function decodePayload(segment: string): Record<string, unknown> | undefined {
+function decodePayload(segment: string): Record<string, unknown> | undefined {
   try {
     let b64 = segment.replaceAll('-', '+').replaceAll('_', '/');
     while (b64.length % 4 !== 0) b64 += '=';
@@ -59,7 +59,7 @@ export function decodePayload(segment: string): Record<string, unknown> | undefi
 }
 
 /** Whether `text` can be the user part of a SIP URI without escaping. */
-export function isURIUser(text: string): boolean {
+function isURIUser(text: string): boolean {
   return /^[A-Za-z0-9\-_.!~*'()&=+$,]+$/.test(text);
 }
 

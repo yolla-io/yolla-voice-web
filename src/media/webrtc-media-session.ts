@@ -145,14 +145,14 @@ export interface WebRTCMediaSessionDeps {
  * Audio codecs that stay in every offer and answer: Opus and DTMF. A whitelist (not a blacklist of G.722, G.711, CN,
  * RED, ...) so that codecs a browser adds later do not leak into the SDP either.
  */
-export const offeredCodecs: ReadonlySet<string> = new Set(['opus', 'telephone-event']);
+const offeredCodecs: ReadonlySet<string> = new Set(['opus', 'telephone-event']);
 
 /** `audio/opus` → `opus`. */
-export function codecName(mimeType: string): string {
+function codecName(mimeType: string): string {
   return (mimeType.split('/')[1] ?? mimeType).toLowerCase();
 }
 
-export function isOffered(mimeType: string): boolean {
+function isOffered(mimeType: string): boolean {
   return offeredCodecs.has(codecName(mimeType));
 }
 

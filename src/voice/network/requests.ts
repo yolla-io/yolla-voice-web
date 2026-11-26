@@ -40,7 +40,7 @@ const MAX_ICE_SERVERS = 10;
 const ICE_URL = /^(?:stun|turns?):[^\s]{1,512}$/i;
 
 /** A host name or IP literal, optionally with a port; rejects whitespace, CR/LF and every character that could break a SIP header. */
-export function isHost(text: string): boolean {
+function isHost(text: string): boolean {
   return /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?$/.test(text);
 }
 

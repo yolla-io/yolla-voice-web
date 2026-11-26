@@ -48,7 +48,7 @@ export function comment(raw: string): string {
   return out;
 }
 
-export interface UserAgentParts {
+interface UserAgentParts {
   appName: string;
   appVersion: string;
   appBuild?: string | undefined;

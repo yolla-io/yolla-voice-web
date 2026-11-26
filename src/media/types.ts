@@ -60,7 +60,7 @@ export interface MediaStats {
 
 export const emptyMediaStats = (): MediaStats => ({ packetsSent: 0, packetsReceived: 0, packetsLost: 0, bytesReceived: 0 });
 
-export type MediaErrorKind =
+type MediaErrorKind =
   | 'closed'
   | 'offerFailed'
   | 'answerFailed'

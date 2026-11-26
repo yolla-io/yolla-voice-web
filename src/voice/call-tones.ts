@@ -10,7 +10,7 @@
 import * as tones from '../media/tones/tone-spec';
 import type { ToneSpec } from '../media';
 
-export type RingbackRegion = 'automatic' | 'europe' | 'northAmerica' | 'uk';
+type RingbackRegion = 'automatic' | 'europe' | 'northAmerica' | 'uk';
 
 /** A call-progress tone: `frequencies` in Hz, `cadence` in milliseconds, `cycles` undefined to loop, `gain` 0…1. */
 export type CallTone = ToneSpec;

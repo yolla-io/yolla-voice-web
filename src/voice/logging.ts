@@ -48,7 +48,7 @@ function capped(text: string): string {
 }
 
 /** A logger whose lines can be taken out and, once delivered, dropped. */
-export interface ExportableLogger extends Logger {
+interface ExportableLogger extends Logger {
   /** Everything logged so far, oldest first. */
   text(): string;
   /** Position after the newest line: take it together with `text()`, hand it to `discard()` once the text was delivered. */
@@ -61,7 +61,7 @@ export function isExportableLogger(logger: Logger): logger is ExportableLogger {
   return typeof (logger as Partial<ExportableLogger>).text === 'function' && typeof (logger as Partial<ExportableLogger>).discard === 'function';
 }
 
-export interface RingBufferLoggerOptions {
+interface RingBufferLoggerOptions {
   minimum?: LogLevel;
   /** Upper bound of the kept text in UTF-16 code units; the oldest lines go first. Default 256 000. */
   maxSize?: number;

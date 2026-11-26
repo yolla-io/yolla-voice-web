@@ -44,7 +44,7 @@ export interface CallEngineConfiguration {
   setupTimeout: number;
 }
 
-export const defaultEngineConfiguration: CallEngineConfiguration = {
+const defaultEngineConfiguration: CallEngineConfiguration = {
   statsInterval: 1000,
   reconnectTimeout: 20_000,
   iceDisconnectGrace: 5000,
