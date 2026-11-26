@@ -4,7 +4,7 @@ Use this guide to add a **Call** button to your app. To try a call first, run th
 
 ## Requirements
 
-- Serve the page over HTTPS or `http://localhost` and allow microphone access. The browser needs WebRTC, WebSocket and `fetch`. See [Browser support](browser-support.md).
+- Serve the page over HTTPS and allow microphone access. The browser needs WebRTC, WebSocket and `fetch`. See [Browser support](browser-support.md).
 - Make sure the browser can reach the Yolla Client API and the gateway and media servers it returns.
 - Obtain a fresh `callToken` from your backend for every outgoing call attempt.
 
@@ -107,7 +107,7 @@ Keep the Yolla Server API routes `/v1/calls`, `/v1/balance` and `/v1/pricing` on
 | Symptom | What to check |
 | --- | --- |
 | `invalid_token` | Request a fresh `callToken`. Check that your backend issued it for the number you want to call. |
-| `insecure_context` | Open the app over HTTPS or `http://localhost`. |
+| `insecure_context` | Open the app over HTTPS. |
 | `microphone_denied` | Allow microphone access in the browser's site settings. |
 | `call_in_progress` | Wait for the previous call to end, or call `await client.disconnect()` before retrying. |
 | The call connects but you hear nothing | Watch for `callAudioPlaybackBlocked`, check the selected speaker, and follow the audio troubleshooting steps. |

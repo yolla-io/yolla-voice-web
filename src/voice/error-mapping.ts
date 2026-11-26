@@ -58,7 +58,7 @@ export function unsupportedEnvironment(missing: string): VoiceError {
   return new VoiceError('unsupported_environment', `This browser cannot place calls: ${missing} is not available`);
 }
 export function insecureContext(): VoiceError {
-  return new VoiceError('insecure_context', 'Calls need a secure context (HTTPS or localhost)');
+  return new VoiceError('insecure_context', 'Calls need a page served over HTTPS (a secure context)');
 }
 
 export function invalidToken(reason: string): VoiceError {

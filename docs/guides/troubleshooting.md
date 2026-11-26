@@ -50,9 +50,8 @@ Call `connect()` directly from a click or key press. If fetching a token first c
 
 ## Insecure context
 
-`insecure_context` means the page is not served over `https://` or `http://localhost`. Browsers expose the microphone only in secure
-contexts. A `file://` page does not work; serve it over `http://localhost` for development. Note that `http://` on a LAN address or a
-hostname is not secure.
+`insecure_context` means the page is not served over `https://`. Browsers expose the microphone only in secure contexts: a
+`file://` page or a plain `http://` address does not work.
 
 ## Corporate networks and TURN
 
@@ -77,7 +76,7 @@ statistics) without tokens. For your own app, record the delegate callbacks and 
 Send, without tokens or credentials:
 
 - The SDK version (`SDK_VERSION`) and the browser name and version, and the OS.
-- Whether the page was served over HTTPS or localhost.
+- The page address (without query parameters).
 - The `code`, `sipStatus`, `requestId` and `message` of the `VoiceError` when available, plus the order of delegate callbacks.
 - `call.callID` (the platform's call id), with the time and time zone of the attempt.
 - `call.stats()` captured near the end for audio problems.

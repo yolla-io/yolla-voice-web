@@ -30,7 +30,7 @@ Open [localhost:5173/](http://localhost:5173/). In **Settings**, select **Phone 
 
 [Install the SDK](../../README.md#install) in your frontend project. The code below shows the call and hang-up functions used by a browser app.
 
-Serve your browser app over HTTPS or `http://localhost`. Your backend uses the Yolla Server API to obtain a fresh `callToken` for each attempt. The token contains the destination. Keep the reseller API key on the backend.
+Serve your browser app over HTTPS. Your backend uses the Yolla Server API to obtain a fresh `callToken` for each attempt. The token contains the destination. Keep the reseller API key on the backend.
 
 ```ts
 import { VoiceClient, VoiceError } from '@yolla-io/voice-web-sdk';

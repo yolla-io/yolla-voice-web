@@ -2,21 +2,6 @@
 
 Build, test and maintain the SDK. See [Architecture](architecture.md) for the internal design.
 
-## Cross-SDK validation
-
-Use iOS as the reference for client HTTP behaviour. Compare request paths, JSON fields, bearer auth, multipart fields,
-error mapping and retry policies. Verify the browser's CORS and teardown behaviour separately.
-
-| SDK | Environment selection | Validation |
-| --- | --- | --- |
-| iOS reference | `YOLLA_PLATFORM_API_URL` is read by `Package.swift` when building. The default comes from `YollaPlatformAddress.c`. | On macOS, run the repository's `swift test` and Xcode SDK and simulator checks. |
-| Android | The base is fixed in `sdk/src/main/kotlin/com/yollacalls/android/voice/network/Platform.kt`. There is currently no equivalent build override for dev. | Run the Android CI tasks for `sip`, `media`, `sdk` and `example` with JDK 21 and Android SDK API 37. Device tests require an emulator or connected phone. |
-| Web | Set `YOLLA_PLATFORM_API_URL` when building a fixed package or provide a trusted `platformURL` to the standard SDK. The example uses the address from its installed SDK. | Run typecheck, lint, unit tests, package checks and Chrome E2E. |
-
-Android and iOS include the server request ID in gateway and statistics error logs when the JSON response provides it.
-Web also reads the exposed response header and includes the ID in the public HTTP error. The Web SDK reads
-`Retry-After` when the browser exposes it. When it is unavailable, gateway retries use the SDK's local backoff.
-
 ## Setup
 
 Use Node.js 22.12+ on the Node 22 line or Node.js 24. Corepack selects the pnpm version pinned in `package.json`.
@@ -34,7 +19,6 @@ Use the TypeScript version in the lockfile so linting and declaration generation
 | Script | What it does |
 | --- | --- |
 | `pnpm run build` | Builds `dist/` (ESM, CJS and type declarations) with `tsup` |
-| `pnpm run build:dev` | Builds the SDK with the dev Client API base embedded |
 | `pnpm run typecheck` | `tsc --noEmit` for `src`, for the unit tests and config files, and for `e2e` (the example has its own, see `example:check`) |
 | `pnpm run lint` | ESLint over `src`, `test` and `e2e` |
 | `pnpm test` | Unit tests (Vitest) |
@@ -100,7 +84,7 @@ ESLint runs `typescript-eslint` with type-aware checks. The rules that matter mo
 
 Run `pnpm run example`. Open `/minimal/` for the first-call example or `/` for the full softphone. In local development, both pages can request tokens from the demo issuer. The public demo credential is in `example/src/demo-credential.ts`. See [example setup and token options](../example/README.md).
 
-The standard build uses `https://platform.yolla.io/api`. To embed another Client API base in both package formats, set
+The standard build uses `https://platform.yolla.io/api`. To embed another HTTPS Client API base in both package formats, set
 `YOLLA_PLATFORM_API_URL` when running `pnpm run build`. The same environment variable works with `pnpm run example`, which builds
 and installs an SDK archive before launching the app.
 
