@@ -16,7 +16,7 @@ also handles ringback and call tones and recovers from network changes.
  Your backend                      Browser (your page + SDK)                      Yolla
  ────────────                      ─────────────────────────                      ─────
  1. Requests a call token  ──────▶ 2. connect(callToken)
-    (Yolla Server API,                │  asks for the microphone
+    (Yolla platform,                  │  asks for the microphone
     API key stays here)               ├────────────────────────────────────────▶ 3. Finds the gateway for this call
                                       ├────────────────────────────────────────▶ 4. Places the call to the number
                                       ◀──────────── ringing, answered ──────────
@@ -24,7 +24,7 @@ also handles ringback and call tones and recovers from network changes.
                                    6. hangup() or the other side hangs up
 ```
 
-1. **Your backend** asks the Yolla Server API for a `callToken` for the number the user wants to call. The token is short-lived,
+1. **Your backend** asks the Yolla platform, with your API key, for a `callToken` for the number the user wants to call. The token is short-lived,
    is valid for one call and already names the destination. Your Yolla API key never reaches the browser.
 2. **Your page** passes the token to `client.connect()` from a click. The browser asks for the microphone.
 3. The SDK asks Yolla which gateway serves this call.
@@ -54,7 +54,8 @@ callButton.onclick = async () => {
   const callToken = await fetchCallTokenFromYourBackend(numberInput.value);
 
   try {
-    // Start from a click: the browser allows the microphone prompt and audio playback after a user gesture.
+    // Start from a click: the browser allows the microphone prompt and audio playback after a user gesture. Keep the token
+    // request quick; if it can take more than a few seconds, fetch the token first and call connect() from a second click.
     call = await client.connect(callToken, {
       delegate: {
         callDidStartRinging: () => showStatus('Ringing…'),
@@ -125,7 +126,8 @@ See [Errors](docs/guides/errors.md) for the complete list.
 - A current browser with WebRTC, `getUserMedia`, WebSocket and `fetch`. Without them `connect()` rejects with
   `unsupported_environment` before anything is sent.
 - The page is served over **HTTPS**.
-- A backend that issues call tokens through the Yolla Server API.
+- A Yolla account, and a backend of yours that asks the Yolla platform for call tokens. API access and keys come with your
+  agreement with Yolla.
 - Speaker selection is optional: not every browser can switch the output device. Check
   `VoiceClient.supportsOutputDeviceSelection()`.
 
@@ -144,6 +146,18 @@ See [Browser support](docs/browser-support.md).
 | No audio, failed calls, corporate networks | [Troubleshooting](docs/guides/troubleshooting.md) |
 | Release notes | [Changelog](CHANGELOG.md) |
 
+## Examples
+
+The [`example`](example) directory of the repository has two pages built on this package: a minimal call page and a full
+softphone with call controls, audio devices and statistics. See [Examples](docs/guides/examples.md) for how to run them.
+
+## Support
+
+When you report a problem, include the SDK version (`SDK_VERSION`), the browser and its version, the call's `call.callID`,
+when the call was made, and the `code`, `message` and `requestId` of the `VoiceError` if there was one. The SDK has no logging
+API: in your app, log what `CallDelegate` and `VoiceError` tell you.
+
 ## License
 
-Copyright © 2026 Yolla Calls International OÜ. All rights reserved. Use of the SDK requires a commercial agreement with Yolla; see [LICENSE](LICENSE).
+The SDK is proprietary software of Yolla Calls International OÜ and may be used only under a commercial agreement with
+Yolla Calls International OÜ; see [LICENSE](LICENSE). The examples are under the [MIT License](example/LICENSE).

@@ -95,16 +95,16 @@ export interface ConnectOptions {
     signal?: AbortSignal;
 }
 
-// @public
+// @public @deprecated
 export interface KeyValueStorage {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
 }
 
 // @public
-export function resetDeviceIdentity(storage?: (KeyValueStorage & {
-    removeItem?(key: string): void;
-}) | undefined): void;
+export function resetDeviceIdentity(storage?: {
+    removeItem(key: string): void;
+} | undefined): void;
 
 // @public
 export const SDK_VERSION: string;

@@ -9,7 +9,10 @@
 
 import { UUID_RE, randomUUID } from '../common/uuid';
 
-/** The slice of `Storage` the SDK uses. */
+/**
+ * A `localStorage`-like store. The SDK keeps its device id in `localStorage`; this type only describes it.
+ * @deprecated Not needed by apps: `resetDeviceIdentity()` takes no storage. Kept so existing imports compile.
+ */
 export interface KeyValueStorage {
   /** Returns the stored value, or `null`. */
   getItem(key: string): string | null;
@@ -74,9 +77,10 @@ export class DeviceIdentity {
 /**
  * Deletes the stored per-browser id (`localStorage` key `yolla.voice.instance-id`) and forgets the cached one, so the
  * next `VoiceClient` gets a new id. Offer this to users who ask to be forgotten (the id identifies the browser to the
- * platform). Call it while no call is active.
+ * platform). Call it while no call is active. The argument is optional and only for code that already passes
+ * `localStorage`: the id is always kept in `localStorage`.
  */
-export function resetDeviceIdentity(storage: (KeyValueStorage & { removeItem?(key: string): void }) | undefined = defaultStorage()): void {
+export function resetDeviceIdentity(storage: { removeItem(key: string): void } | undefined = defaultStorage()): void {
   DeviceIdentity.discardShared();
   try {
     storage?.removeItem?.(DEVICE_IDENTITY_KEY);
@@ -85,7 +89,7 @@ export function resetDeviceIdentity(storage: (KeyValueStorage & { removeItem?(ke
   }
 }
 
-function defaultStorage(): (KeyValueStorage & { removeItem?(key: string): void }) | undefined {
+function defaultStorage(): Storage | undefined {
   try {
     return globalThis.localStorage;
   } catch {

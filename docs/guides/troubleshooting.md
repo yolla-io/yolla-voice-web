@@ -30,7 +30,7 @@ Check in this order:
 
 `network_error` means the platform API (`https://platform.yolla.io/api`) could not be reached from the page.
 
-Open the browser's developer tools and look for `/v1/gateway` in the Network tab. Check whether the browser received an HTTP response or blocked the request. For a custom API base, check that its CORS policy permits the app's origin and request headers.
+Open the browser's developer tools and look for `/v1/gateway` in the Network tab. Check whether the browser received an HTTP response or blocked the request. A request blocked by the browser usually means a proxy or extension in between; the Yolla platform allows cross-origin requests.
 
 Common causes and what to do:
 

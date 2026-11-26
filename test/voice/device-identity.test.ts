@@ -111,8 +111,6 @@ describe('DeviceIdentity without crypto.randomUUID (M5) and reset', () => {
   it('resetDeviceIdentity tolerates blocked storage', () => {
     expect(() =>
       resetDeviceIdentity({
-        getItem: () => null,
-        setItem: () => {},
         removeItem: () => {
           throw new Error('blocked');
         },
