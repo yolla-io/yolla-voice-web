@@ -1,14 +1,12 @@
 # API reference
 
 This page describes the package's public API. For a first call and a complete integration example, see [Getting started](getting-started.md).
-`pnpm run build` generates the public TypeScript declarations in `dist/index.d.ts`.
 
 ```ts
 import {
   VoiceClient, VoiceError, resetDeviceIdentity, SDK_VERSION,
   type Call, type CallDelegate, type CallState, type CallEndReason, type CallQualityWarning, type CallerID, type CallStats,
   type AudioDevice, type ConnectOptions, type VoiceClientConfiguration, type VoiceErrorCode,
-  type KeyValueStorage,
 } from '@yolla-io/yolla-voice-web';
 ```
 
@@ -96,7 +94,7 @@ Read-only state, readable at any time:
 | --- | --- | --- |
 | `callID` | `string \| undefined` | Platform call id (`jti` of the token): the `{callId}` of the platform's `/v1/calls/{callId}/…` |
 | `to` | `string` | Destination as written in the token |
-| `from` | `CallerID` | `{ kind: 'anonymous' }`, `{ kind: 'verified', number }` or `{ kind: 'identity' }` |
+| `from` | `CallerID` | The caller ID the called party sees: `{ kind: 'anonymous' }` (withheld) or `{ kind: 'verified', number }` |
 | `state` | `CallState` | `connecting`, `ringing`, `connected`, `reconnecting`, `disconnected` |
 | `endReason` | `CallEndReason \| undefined` | After the end: `localHangup`, `remoteHangup`, `busy`, `noAnswer`, `rejected`, `failed`, `cancelled` |
 | `isMuted`, `isOnHold` | `boolean` | Current mute and hold state |
@@ -132,7 +130,7 @@ Actions return promises; failures are `VoiceError`s.
 type CallState = 'connecting' | 'ringing' | 'connected' | 'reconnecting' | 'disconnected';
 type CallEndReason = 'localHangup' | 'remoteHangup' | 'busy' | 'noAnswer' | 'rejected' | 'failed' | 'cancelled';
 type CallQualityWarning = 'high_rtt' | 'high_jitter' | 'high_packet_loss' | 'low_mos';
-type CallerID = { kind: 'anonymous' } | { kind: 'verified'; number: string } | { kind: 'identity' };
+type CallerID = { kind: 'anonymous' } | { kind: 'verified'; number: string };
 ```
 
 ## `CallDelegate`
@@ -175,7 +173,7 @@ Use `VoiceError.isVoiceError(e)` so the check also works if ESM and CJS copies o
 
 | Export | Meaning |
 | --- | --- |
-| `resetDeviceIdentity(storage?)` | `storage` is an optional `KeyValueStorage` (`getItem`, `setItem`, and optionally `removeItem`) for environments without `localStorage`. Deletes the stored per-browser id (`localStorage` key `yolla.voice.instance-id`) so the next `VoiceClient` gets a new one. Offer it to users who ask to be forgotten. Call it while no call is active |
+| `resetDeviceIdentity()` | Deletes the stored per-browser id (`localStorage` key `yolla.voice.instance-id`) so the next `VoiceClient` gets a new one. Offer it to users who ask to be forgotten. Call it while no call is active |
 | `SDK_VERSION` | The SDK version string reported to the platform and in the SIP `User-Agent` |
 | `VoiceErrorCode` | The type of `VoiceError.code` |
 

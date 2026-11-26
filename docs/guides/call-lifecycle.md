@@ -72,7 +72,7 @@ audio is available and try again. Unsupported characters return `invalid_argumen
 ## Reconnecting
 
 When the network changes, the signalling connection drops or comes back, or ICE fails, the SDK moves the call to `reconnecting`,
-restarts ICE with a re-INVITE and plays the reconnecting tone (if enabled). In user terms:
+restarts ICE with a re-INVITE and plays the reconnecting tone. In user terms:
 
 | Timing | Value |
 | --- | --- |

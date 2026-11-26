@@ -1,6 +1,6 @@
 {
   "name": "@yolla-io/yolla-voice-web",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Yolla Voice SDK for the web: outgoing PSTN calls over SIP on WebSocket and WebRTC.",
   "license": "SEE LICENSE IN LICENSE",
   "author": "Yolla Calls International OÜ",

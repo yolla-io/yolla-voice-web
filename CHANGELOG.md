@@ -5,6 +5,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-11-26
+
+### Fixed
+
+- Documentation matches the package: `CallerID` has only the `anonymous` and `verified` forms, no mention of settings the SDK no
+  longer has (custom platform address, turning off log upload or tones), and the examples are described as part of the
+  repository, not of the npm package.
+- `resetDeviceIdentity()` needs no argument; an optional argument must have `removeItem`, the only method it uses.
+  `KeyValueStorage` is deprecated.
+
+### Changed
+
+- The README and the getting-started guide say how the call token is obtained (your backend, with the API key from your
+  agreement with Yolla), how to report a problem, and how the SDK and the examples are licensed.
+
 ## [1.0.1] - 2026-11-26
 
 ### Changed
@@ -34,7 +49,7 @@ First release.
 - Diagnostic log kept in memory with secrets masked; sent to the platform after a call when the platform asks for it.
 - `app` option, `VoiceClient.dispose()` and `resetDeviceIdentity()`. The platform address is fixed when the SDK is built.
 - Typed `VoiceError` with stable codes, platform request IDs when available and `VoiceError.isVoiceError()`.
-- ESM and CJS builds with type declarations, no runtime dependencies, about 36 KB gzipped.
+- ESM and CJS builds with type declarations, no runtime dependencies, about 36 KB minified and gzipped as an app's bundler ships it (the published files are not minified).
 - An example softphone app (`example/`) and documentation under `docs/`.
 
 ### Fixed
@@ -55,6 +70,7 @@ First release.
   no internal text. Exceptions thrown by app callbacks are logged by type only.
 - ICE servers from the gateway must be `stun:`/`turn:`/`turns:` URLs (at most 10). The package ships no source maps.
 
-[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/yolla-io/yolla-voice-web/releases/tag/v1.0.0
