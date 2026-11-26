@@ -38,7 +38,7 @@ Read the options through `client.configuration` (`Readonly<VoiceClientConfigurat
 | --- | --- | --- | --- |
 | `app` | `{ name?, version?, build?, bundleId? }` | host name (`WebApp` if unknown), version `0` | Describes your app in the SIP `User-Agent` and in the platform's device record (`bundleId` defaults to the host name) |
 | `platformURL` | `string` | `https://platform.yolla.io/api` in the standard build | Trusted base URL of the Client HTTP API. Supports HTTPS and HTTP loopback. With a fixed-platform build, use the build's configured address. |
-| `audio` | `{ inputDeviceId?, outputDeviceId? }` | system defaults | Devices for the next calls. An explicit microphone is opened with `deviceId: { exact }`: if it is gone, `connect` rejects with `microphone_unavailable`. An output device the browser cannot select is logged and ignored |
+| `audio` | `{ inputDeviceId?, outputDeviceId? }` | system defaults | Devices for the next calls. A microphone that no longer exists is replaced by the system default (`call.inputDeviceId` is then `null`). An output device the browser cannot select is logged and ignored |
 | `uploadLogs` | `boolean` | `true` | Send the SDK's diagnostic log to the platform after a call when the platform asks for it (see [Privacy](#privacy)); `false` never sends it |
 | `onAudioDevicesChanged` | `() => void` | none | A device was plugged in or removed (`devicechange`); refresh your pickers. Removed by `dispose()`. An exception thrown here is logged |
 
@@ -152,7 +152,7 @@ a rejection is logged and never affects the call.
 | `callDidDisconnect(call, reason, error)` | A call that was connected, or was cancelled by you, ended. `reason` is a `CallEndReason`; `error` is a `VoiceError` or `undefined` |
 | `callDidReceiveQualityWarnings(call, current, previous)` | The set of warnings changed; both are `ReadonlySet<CallQualityWarning>` |
 | `callAudioPlaybackBlocked(call)` | The browser refused to play the remote audio (autoplay policy): the call is connected but silent. Show a control that calls `call.resumeAudio()` |
-| `callMicrophoneDidEnd(call)` | The capture track ended (unplugged, permission revoked). The call is not ended; typically call `call.setInputDevice(null)` or let the user pick another microphone |
+| `callMicrophoneDidEnd(call)` | The microphone stopped and the SDK could not reopen it (it first tries the same device, then the system default). The call is not ended; let the user pick another microphone |
 
 Typical order: `callDidStartRinging` → `callDidConnect` → (`callIsReconnecting` → `callDidReconnect`)* → `callDidDisconnect`.
 The delegate receives `callDidFailToConnect` for a refusal or failure before the answer. A local cancellation after the INVITE reports `callDidDisconnect` with `cancelled`. A setup failure before a `Call` exists rejects `connect()`. See [Call lifecycle](guides/call-lifecycle.md).

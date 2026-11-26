@@ -44,9 +44,10 @@ export interface VoiceClientConfiguration {
    */
   platformURL?: string;
   /**
-   * Devices for the next calls (ids from `listAudioDevices()`). The microphone is opened with `deviceId: { exact }`: when
-   * it is gone, `connect` rejects with `microphone_unavailable` instead of using another one. An output device the browser
-   * cannot select (see `supportsOutputDeviceSelection`) is logged and ignored. Omitted: the system defaults.
+   * Devices for the next calls (ids from `listAudioDevices()`). A microphone that no longer exists (device ids change when
+   * site data is cleared or the device is unplugged) is replaced by the system default and `call.inputDeviceId` is then
+   * `null`; a refused permission still fails `connect` with `microphone_denied`. An output device the browser cannot
+   * select (see `supportsOutputDeviceSelection`) is logged and ignored. Omitted: the system defaults.
    */
   audio?: { inputDeviceId?: string; outputDeviceId?: string };
   /**
@@ -126,7 +127,11 @@ export class VoiceClient {
     this.#log = new ComponentLogger(this.#logger, 'VoiceClient', 'YollaVoiceSDK');
     this.#mediaFactory =
       internals.mediaFactory ??
-      new WebRTCMediaFactory({ inputDeviceId: configuration.audio?.inputDeviceId, outputDeviceId: configuration.audio?.outputDeviceId });
+      new WebRTCMediaFactory({
+        inputDeviceId: configuration.audio?.inputDeviceId,
+        outputDeviceId: configuration.audio?.outputDeviceId,
+        log: mediaLog(this.#logger),
+      });
     this.#tonePlayer = internals.tonePlayer ?? new AudioToneGenerator();
     this.#identity = internals.deviceIdentity ?? DeviceIdentity.shared;
     this.#tones = { ...defaultCallTones, ...internals.tones };
@@ -615,6 +620,14 @@ export class VoiceClient {
       .catch((error: unknown) => this.#log.warning(() => `stopping the user agent failed: ${String(error)}`));
     return call;
   }
+}
+
+/** The media layer's diagnostics go into the SDK log (and with it into the uploaded call log). */
+function mediaLog(logger: Logger): (message: string, error?: unknown) => void {
+  const log = new ComponentLogger(logger, 'Media', 'YollaVoiceSDK');
+  const describe = (error: unknown): string =>
+    error instanceof Error ? `${error.name}: ${error.message}` : typeof error === 'string' ? error : JSON.stringify(error);
+  return (message, error) => log.info(() => (error === undefined ? message : `${message}: ${describe(error)}`));
 }
 
 function validatePlatformURL(value: string | undefined): string {

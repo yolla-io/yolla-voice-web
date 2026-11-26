@@ -117,21 +117,28 @@ test.describe('audio devices', () => {
     await expectAudioFlowing(page);
   });
 
-  test('callMicrophoneDidEnd fires when the capture track ends; the call goes on and setInputDevice(null) recovers', async ({ env }) => {
+  test('a capture track that ends is replaced by the default microphone automatically; the app is not asked', async ({ env }) => {
     const { page } = env;
     await connectedCall(env);
-    // `track.stop()` does not fire `ended` (by spec), and the fake device cannot be unplugged: raise the event the browser
-    // would raise when a device disappears. The SDK listens with `track.onended`, which a dispatched event reaches.
-    await page.evaluate(() => {
+    await page.evaluate(() => window.app.activeCall().setMuted(true));
+    // `track.stop()` does not fire `ended` (by spec), and the fake device cannot be unplugged: stop the track and raise
+    // the event the browser raises when a device disappears. The SDK listens with `track.onended`.
+    const oldId = await page.evaluate(() => {
       const t = window.app.pc().getSenders()[0]!.track as MediaStreamTrack;
+      t.stop();
       t.dispatchEvent(new Event('ended'));
+      return t.id;
     });
-    await env.waitEvent('microphoneEnded');
+    await page.waitForFunction((id) => {
+      const t = window.app.pc().getSenders()[0]!.track;
+      return t !== null && t.id !== id && t.readyState === 'live';
+    }, oldId);
+    expect(await senderState(page)).toMatchObject({ readyState: 'live', enabled: false }); // still muted
+    expect(await page.evaluate(() => window.app.activeCall().inputDeviceId)).toBeNull();
     expect(await page.evaluate(() => window.app.activeCall().state)).toBe('connected');
-    await page.evaluate(() => window.app.activeCall().setInputDevice(null));
-    expect((await senderState(page)).readyState).toBe('live');
+    await page.evaluate(() => window.app.activeCall().setMuted(false));
     await expectAudioFlowing(page);
-    expect((await env.names()).filter((n) => n === 'microphoneEnded')).toHaveLength(1);
+    expect(await env.names()).not.toContain('microphoneEnded');
   });
 
   test('setOutputDevice routes the remote audio element (setSinkId on the default sink and a named one) and null resets', async ({ env }) => {
@@ -170,11 +177,12 @@ test.describe('audio devices', () => {
     });
   });
 
-  test('a configured microphone that does not exist fails connect with microphone_unavailable before any signalling', async ({ env }) => {
-    await env.create({ audio: { inputDeviceId: 'unplugged-device' } });
-    const { result } = await env.connect();
-    expect(result.error?.code).toBe('microphone_unavailable');
-    expect(env.platform.gatewayRequests).toHaveLength(0);
+  test('a configured microphone that does not exist is replaced by the default; the call connects', async ({ env }) => {
+    const { page } = env;
+    await connectedCall(env, { audio: { inputDeviceId: 'unplugged-device' } });
+    expect(await page.evaluate(() => window.app.activeCall().inputDeviceId)).toBeNull();
+    expect((await senderState(page)).readyState).toBe('live');
+    await expectAudioFlowing(page);
   });
 
   test('onAudioDevicesChanged follows the real devicechange event and stops after dispose', async ({ env }) => {

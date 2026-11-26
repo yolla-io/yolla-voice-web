@@ -42,6 +42,11 @@ export const defaultEngineConfiguration: CallEngineConfiguration = {
   setupTimeout: 20_000,
 };
 
+/** Automatic microphone recoveries per call; a device that keeps dying is handed to the app after that. */
+const MAX_MIC_RECOVERIES = 3;
+/** Pause before the last attempt to reopen the default microphone (the OS may still be switching devices). */
+const MIC_RETRY_DELAY_MS = 1000;
+
 interface Waiter {
   resolve: () => void;
   reject: (error: unknown) => void;
@@ -78,6 +83,10 @@ export class CallEngine {
   private setupWatchdog: Timer | undefined;
   private lastPath: NetworkPath | undefined;
 
+  // Microphone recovery
+  private micRecovering = false;
+  private micRecoveries = 0;
+
   // Tones
   private ringbackPlaying = false;
   private reconnectTonePlaying = false;
@@ -112,7 +121,8 @@ export class CallEngine {
       outputDeviceId?: string | null;
     },
   ) {
-    this.inputDeviceId = args.inputDeviceId ?? null;
+    // The session knows the device it really opened: the configured one may have been replaced by the default.
+    this.inputDeviceId = args.media.inputDeviceId !== undefined ? args.media.inputDeviceId : (args.inputDeviceId ?? null);
     this.outputDeviceId = args.outputDeviceId ?? null;
     this.to = args.to;
     this.#signaling = args.signaling;
@@ -442,10 +452,13 @@ export class CallEngine {
     if (!(this.state === 'connected' || this.state === 'reconnecting') || this.operationInProgress) {
       throw SIPError.invalidState('operation in progress');
     }
+    this.operationInProgress = true; // a hold or ICE restart started meanwhile waits until the answer is set
     try {
       return await this.#media.createAnswer(sdp);
     } catch (error) {
       throw error instanceof MediaError ? Errors.fromMedia(error) : error;
+    } finally {
+      this.releaseOperation();
     }
   }
 
@@ -497,9 +510,8 @@ export class CallEngine {
       case 'closed':
         return;
       case 'microphoneEnded':
-        // The track ended (headset unplugged, permission revoked): the call goes on in silence; tell the app (docs/open-questions.md Q24).
-        this.#log.warning(() => 'microphone track ended; the call continues without outgoing audio');
-        this.notify((d, c) => d.callMicrophoneDidEnd?.(c));
+        // Not awaited: reopening the microphone must not hold up the ICE events queued behind this one.
+        void this.recoverMicrophone().catch((error: unknown) => this.#log.error(() => `microphone recovery failed: ${String(error)}`));
         return;
       case 'microphoneMuted':
         this.#log.warning(() => 'microphone track muted by the browser or OS; outgoing audio is silent until it is unmuted');
@@ -511,6 +523,56 @@ export class CallEngine {
         this.#log.warning(() => 'the browser blocked remote audio playback; call resumeAudio() from a user gesture');
         this.notify((d, c) => d.callAudioPlaybackBlocked?.(c));
         return;
+    }
+  }
+
+  /**
+   * The capture track ended (headset unplugged, Bluetooth dropped, OS took the device, permission revoked). The call
+   * goes on: reopen the same device, else the system default, and once more after a second (the OS may still be
+   * promoting another device to default). Only when all of that fails is the app told (`callMicrophoneDidEnd`).
+   */
+  private async recoverMicrophone(): Promise<void> {
+    if (this.micRecovering || this.ended) return;
+    const setInput = this.#media.setInputDevice?.bind(this.#media);
+    if (!setInput || this.micRecoveries >= MAX_MIC_RECOVERIES) {
+      this.#log.warning(() => 'microphone track ended; the call continues without outgoing audio');
+      this.notify((d, c) => d.callMicrophoneDidEnd?.(c));
+      return;
+    }
+    this.micRecovering = true;
+    this.micRecoveries += 1;
+    this.#log.warning(() => 'microphone track ended; reopening the microphone');
+    try {
+      const attempts: Array<{ id: string | null; delay: number }> = [
+        ...(this.inputDeviceId !== null ? [{ id: this.inputDeviceId, delay: 0 }] : []),
+        { id: null, delay: 0 },
+        { id: null, delay: MIC_RETRY_DELAY_MS },
+      ];
+      for (const attempt of attempts) {
+        if (attempt.delay > 0) {
+          try {
+            await this.#clock.sleep(attempt.delay, this.loopAbort.signal);
+          } catch {
+            return; // the call ended
+          }
+        }
+        if (this.ended) return;
+        try {
+          await setInput(attempt.id);
+        } catch (error) {
+          this.#log.warning(() => `reopening the microphone (${attempt.id ?? 'default'}) failed: ${String(error)}`);
+          continue;
+        }
+        this.inputDeviceId = attempt.id;
+        if (!this.ended) await this.applyMicrophone();
+        this.#log.info(() => `microphone restored on ${attempt.id ?? 'the system default'}`);
+        return;
+      }
+      if (this.ended) return;
+      this.#log.warning(() => 'no microphone could be reopened; the call continues without outgoing audio');
+      this.notify((d, c) => d.callMicrophoneDidEnd?.(c));
+    } finally {
+      this.micRecovering = false;
     }
   }
 

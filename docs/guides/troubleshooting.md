@@ -11,8 +11,8 @@ Check in this order:
    `call.resumeAudio()` from its click. Starting `connect()` from a click normally avoids it.
 3. **Wrong speaker.** If you set `audio.outputDeviceId` or called `setOutputDevice`, the audio goes there. Try `setOutputDevice(null)`
    (system default) if the browser supports speaker selection. Otherwise change the output in the system settings.
-4. **They cannot hear you.** `call.isMuted` and `call.isOnHold` must be `false`. If `callMicrophoneDidEnd` fired, the microphone is
-   gone: call `call.setInputDevice(null)` or pick another one. Check the right microphone is selected in the browser and system.
+4. **They cannot hear you.** `call.isMuted` and `call.isOnHold` must be `false`. If `callMicrophoneDidEnd` fired, no microphone
+   could be reopened: let the user plug one in or pick another one. Check the right microphone is selected in the browser and system.
 5. **One-way audio.** `call.stats().media` shows `packetsReceived` and `packetsSent` when available. If received stays at zero after the answer, check the media path. See [Corporate networks](#corporate-networks-and-turn).
 6. **Tab or system muted.** Check the browser's tab mute and the system volume.
 
@@ -23,8 +23,8 @@ Check in this order:
 - The user must re-allow the microphone in the browser's site settings (the lock or tune icon next to the address), then retry.
 - A page inside an `<iframe>` needs `allow="microphone"` on the frame.
 - Some browsers do not prompt twice after a dismissal; explain this in your UI.
-- If the permission is granted but `microphone_unavailable` appears, another application may hold the device, or the stored device id
-  is stale.
+- If the permission is granted but `microphone_unavailable` appears, another application may hold the device, or the computer has no
+  microphone.
 
 ## `network_error`
 

@@ -1,6 +1,6 @@
 # Getting started
 
-Use this guide to add a **Call** button to your app. To try a call first, run the [local example](../README.md#try-a-call-locally).
+Use this guide to add a **Call** button to your app. To try a call first, run the [examples](guides/examples.md).
 
 ## Requirements
 
@@ -17,14 +17,7 @@ pnpm add @yolla-io/voice-web-sdk
 # or: npm install @yolla-io/voice-web-sdk
 ```
 
-The package includes ESM, CommonJS and TypeScript declarations and has zero runtime dependencies. To build and validate an npm archive from this checkout, run these commands in the SDK repository.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm run check:package yolla-io-voice-web-sdk.tgz
-```
-
-Then run `pnpm add /absolute/path/to/yolla-io-voice-web-sdk.tgz` in your frontend project.
+The package includes ESM, CommonJS and TypeScript declarations and has zero runtime dependencies.
 
 ## 2. Get a call token from your backend
 

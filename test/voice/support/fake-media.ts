@@ -43,8 +43,12 @@ export class FakeMedia implements MediaSession {
     this.rollbacks += 1;
   }
 
+  /** Real milliseconds `createAnswer` takes (a real session awaits setRemoteDescription, replaceTrack, setLocalDescription). */
+  answerDelay = 0;
+
   async createAnswer(remoteOffer: string): Promise<string> {
     this.remoteOffers.push(remoteOffer);
+    if (this.answerDelay > 0) await new Promise((r) => setTimeout(r, this.answerDelay));
     return this.answerSDP;
   }
 
