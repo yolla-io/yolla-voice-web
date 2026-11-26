@@ -37,7 +37,7 @@ jobs:
       dist_tag: ${{ steps.version.outputs.dist_tag }}
       package: ${{ steps.version.outputs.package }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Read package.json and look for the tag
         id: version
@@ -83,9 +83,9 @@ jobs:
       TAG: ${{ needs.version.outputs.tag }}
       PACKAGE_FILE: ${{ needs.version.outputs.package }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -102,6 +102,8 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
+          # The published manifest carries what an app needs, not the repository's development tooling.
+          npm pkg delete scripts scriptDescriptions devDependencies
           pnpm pack --out "$PACKAGE_FILE"
 
       - name: Publish to npm
