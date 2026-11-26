@@ -152,6 +152,9 @@ const RESTART_GATHERING_GRACE = 500;
 const DTMF_DURATION = 160;
 const DTMF_GAP = 70;
 const DTMF_TIMEOUT_MARGIN = 500;
+/** How long DTMF waits for the connection to finish coming up (DTLS) before it is refused, and how often it looks (ms). */
+const DTMF_READY_TIMEOUT = 5000;
+const DTMF_READY_POLL = 50;
 /** Browsers pause 2 s for `,`. */
 const DTMF_COMMA_PAUSE = 2000;
 const DTMF_PATTERN = /^[0-9A-D#*,]+$/;
@@ -576,7 +579,10 @@ export class WebRTCMediaSession implements MediaSession {
   private async insertTones(tones: string): Promise<void> {
     if (this.closed) throw new MediaError('closed');
     const dtmf = this.transceiver.sender.dtmf;
-    if (!dtmf || !dtmf.canInsertDTMF) throw new MediaError('dtmfUnavailable');
+    if (!dtmf) throw new MediaError('dtmfUnavailable');
+    await this.waitUntilDTMFReady(dtmf);
+    if (this.closed) throw new MediaError('closed');
+    if (!dtmf.canInsertDTMF) throw new MediaError('dtmfUnavailable');
     let timeout = DTMF_TIMEOUT_MARGIN;
     for (const tone of tones) timeout += tone === ',' ? DTMF_COMMA_PAUSE : DTMF_DURATION + DTMF_GAP;
     const timer = new AbortController();
@@ -602,6 +608,21 @@ export class WebRTCMediaSession implements MediaSession {
       }
       this.deps.clock.sleep(timeout, timer.signal).then(() => finish(), () => {});
     });
+  }
+
+  /**
+   * `canInsertDTMF` turns true only once the DTLS transport is up, which is after ICE connects and after the answer (the app
+   * sees `callDidConnect`). Digits pressed in that window wait for it instead of failing; a connection that is up but still
+   * cannot send DTMF (telephone-event not negotiated) fails at once.
+   */
+  private async waitUntilDTMFReady(dtmf: RTCDTMFSender): Promise<void> {
+    let waited = 0;
+    while (!dtmf.canInsertDTMF && !this.closed && waited < DTMF_READY_TIMEOUT) {
+      const state = this.pc.connectionState as RTCPeerConnectionState | undefined;
+      if (state !== 'new' && state !== 'connecting') return;
+      await this.deps.clock.sleep(DTMF_READY_POLL);
+      waited += DTMF_READY_POLL;
+    }
   }
 
   async stats(): Promise<MediaStats> {
