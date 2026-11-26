@@ -89,6 +89,8 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+          # v5 caches the packageManager's store by itself and needs pnpm for that, which corepack enables only later
+          package-manager-cache: false
 
       - name: Tools
         run: |
