@@ -72,8 +72,8 @@ describe('VoiceError mapping', () => {
     expect(Errors.toVoiceError(Errors.callInProgress())).toMatchObject({ code: Errors.callInProgress().code });
     expect(Errors.toVoiceError(SIPError.timeout()).code).toBe('timeout');
     expect(Errors.toVoiceError(new MediaError('closed'))).toMatchObject({ code: Errors.invalidCallState().code });
-    expect(Errors.toVoiceError(new Error('boom'))).toMatchObject({ code: 'unknown', message: 'boom' });
-    expect(Errors.toVoiceError('str')).toMatchObject({ code: 'unknown', message: 'str' });
+    expect(Errors.toVoiceError(new Error('boom at /src/x.ts'))).toMatchObject({ code: 'unknown', message: 'Internal error' });
+    expect(Errors.toVoiceError('str')).toMatchObject({ code: 'unknown', message: 'Internal error' });
   });
 
   it('invalidToken carries the reason', () => {
@@ -127,3 +127,22 @@ describe('VoiceError factories and brand (M4)', () => {
     expect(Errors.fromMedia(new MediaError('invalidDigits', 'bad digit'))).toMatchObject({ code: 'invalid_argument', message: 'bad digit' });
   });
 });
+
+describe('server text reaching the app', () => {
+  it('a server error code that is not a plain code falls back to sip_<status> / http_<status>', async () => {
+    expect(rejected(402, 'Payment Required', [['X-Error-Code', 'insufficient_balance']]).code).toBe('insufficient_balance');
+    expect(rejected(402, 'Payment Required', [['X-Error-Code', 'Bad Code <script>']]).code).toBe('sip_402');
+    expect(rejected(402, 'Payment Required', [['X-Error-Code', 'x'.repeat(65)]]).code).toBe('sip_402');
+    const { errorFromHTTP } = await import('../../src/voice/network/api-client');
+    expect(errorFromHTTP(400, JSON.stringify({ error: { code: 'Not A Code!', message: 'm' } })).code).toBe('http_400');
+    expect(errorFromHTTP(400, JSON.stringify({ error: { code: 'bad_request', message: 'm' } })).code).toBe('bad_request');
+  });
+
+  it('messages carry no control characters and are bounded', () => {
+    const e = new VoiceError('x', `line1\r\nline2\u0000${'y'.repeat(1000)}`);
+    expect(e.message).not.toMatch(/[\u0000-\u001f]/);
+    expect(e.message.length).toBeLessThanOrEqual(300);
+    expect(e.message.startsWith('line1 line2 y')).toBe(true);
+  });
+});
+

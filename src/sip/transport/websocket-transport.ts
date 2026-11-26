@@ -17,6 +17,9 @@ export interface WebSocketLike {
   close(code?: number, reason?: string): void;
 }
 
+/** Longest SIP message accepted from the gateway, in characters: a real one is a few kilobytes even with SDP. */
+const MAX_FRAME_LENGTH = 65_536;
+
 /** Default for `WebSocketTransportOptions.connectTimeout`. */
 const defaultConnectTimeout = 15_000;
 
@@ -177,6 +180,10 @@ export class WebSocketTransport implements SIPTransport {
           return;
         }
         if (data.trim() === '') return; // CRLF pong (or a stray keepalive): never a SIP message
+        if (data.length > MAX_FRAME_LENGTH) {
+          this.log.warning(() => `dropping a ${data.length}-character frame (limit ${MAX_FRAME_LENGTH})`);
+          return;
+        }
         this.events.emit({ type: 'received', data });
       };
       ws.onerror = (event) => this.handleFailure(ws, event);

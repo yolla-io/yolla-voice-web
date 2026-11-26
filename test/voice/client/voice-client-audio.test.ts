@@ -120,7 +120,7 @@ describe('onAudioDevicesChanged', () => {
       internals: { environment: withDevices(devices) },
     });
     expect(() => devices.changed()).not.toThrow();
-    expect(env.logger.lines.some((l) => l.message.includes('onAudioDevicesChanged threw: Error: app bug'))).toBe(true);
+    expect(env.logger.lines.some((l) => l.message.includes('onAudioDevicesChanged threw: Error'))).toBe(true);
   });
 
   it('a missing addEventListener is tolerated', () => {

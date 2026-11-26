@@ -371,7 +371,7 @@ export class CallEngine {
       } catch (error) {
         this.holdRequested = false;
         await this.applyMicrophone();
-        throw error instanceof MediaError ? Errors.fromMedia(error) : error;
+        throw Errors.toVoiceError(error);
       }
       try {
         const answer = await this.#signaling.reinvite(offer);
@@ -383,7 +383,7 @@ export class CallEngine {
         if (error instanceof SIPError && error.kind === 'unauthorized') {
           await this.end({ kind: 'failed', error }); // the token was rejected: the session is over, end the call now
         }
-        throw error instanceof SIPError ? Errors.fromSIP(error) : error instanceof MediaError ? Errors.fromMedia(error) : error;
+        throw Errors.toVoiceError(error);
       }
       this.isOnHold = hold;
       this.holdRequested = false;
@@ -440,7 +440,7 @@ export class CallEngine {
     try {
       await this.#media.sendDTMF(digits);
     } catch (error) {
-      throw error instanceof MediaError ? Errors.fromMedia(error) : error;
+      throw Errors.toVoiceError(error);
     }
   }
 
@@ -832,10 +832,10 @@ export class CallEngine {
     try {
       const result: unknown = body(this.#delegate, call);
       if (typeof (result as { then?: unknown } | undefined)?.then === 'function') {
-        Promise.resolve(result).catch((error: unknown) => this.#log.error(() => `delegate callback rejected: ${String(error)}`));
+        Promise.resolve(result).catch((error: unknown) => this.#log.error(() => `delegate callback rejected: ${errorName(error)}`));
       }
     } catch (error) {
-      this.#log.error(() => `delegate callback threw: ${String(error)}`);
+      this.#log.error(() => `delegate callback threw: ${errorName(error)}`);
     }
   }
 }
@@ -844,4 +844,9 @@ function sameSet<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
   if (a.size !== b.size) return false;
   for (const x of a) if (!b.has(x)) return false;
   return true;
+}
+
+/** An app's exception by its type only: its message may carry the app's own data, and the SDK log can be uploaded. */
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : typeof error;
 }

@@ -26,6 +26,10 @@ export function isSecureWebSocketURL(text: string): boolean {
   }
 }
 
+/** ICE servers from the gateway: STUN/TURN URLs only, and a bounded list (a browser throws on anything else). */
+const MAX_ICE_SERVERS = 10;
+const ICE_URL = /^(?:stun|turns?):[^\s]{1,512}$/i;
+
 /** A host name or IP literal, optionally with a port; rejects whitespace, CR/LF and every character that could break a SIP header. */
 export function isHost(text: string): boolean {
   return /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?$/.test(text);
@@ -40,9 +44,10 @@ export function decodeGateway(json: unknown): Gateway {
   if (typeof wssURL !== 'string' || typeof domain !== 'string' || typeof uri !== 'string') throw Errors.protocolError();
   if (!isSecureWebSocketURL(wssURL) || !isHost(domain)) throw Errors.protocolError();
   const rawServers = json['iceServers'] ?? [];
-  if (!Array.isArray(rawServers)) throw Errors.protocolError();
+  if (!Array.isArray(rawServers) || rawServers.length > MAX_ICE_SERVERS) throw Errors.protocolError();
   const iceServers: ICEServer[] = rawServers.map((s: unknown) => {
-    if (!isObject(s) || !Array.isArray(s['urls']) || !s['urls'].every((u) => typeof u === 'string')) throw Errors.protocolError();
+    if (!isObject(s) || !Array.isArray(s['urls']) || s['urls'].length === 0 || s['urls'].length > MAX_ICE_SERVERS) throw Errors.protocolError();
+    if (!s['urls'].every((u) => typeof u === 'string' && ICE_URL.test(u))) throw Errors.protocolError();
     return {
       urls: s['urls'],
       ...(typeof s['username'] === 'string' ? { username: s['username'] } : {}),

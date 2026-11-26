@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RingBufferLogger, redactSecrets } from '../../src/voice/logging';
+import { MAX_LOG_LINE, RingBufferLogger, redactSecrets } from '../../src/voice/logging';
 
 const source = { module: 'YollaVoiceSDK', component: 'APIClient' };
 const fixed = () => new Date('2026-10-28T10:22:45.980Z');
@@ -109,7 +109,7 @@ describe('redactSecrets', () => {
     );
   });
   it('masks passwords and credentials in JSON and key=value forms', () => {
-    expect(redactSecrets('{"username":"u","credential":"base64hmac=="}')).toBe('{"username":"u","credential":"***"}');
+    expect(redactSecrets('{"username":"u","credential":"base64hmac=="}')).toBe('{"username":"***","credential":"***"}');
     expect(redactSecrets('{"password" : "p w"}')).toBe('{"password" : "***"}');
     expect(redactSecrets('password=hunter2, credential=abc;x')).toBe('password=***, credential=***;x');
   });
@@ -167,5 +167,33 @@ describe('redactSecrets (M7)', () => {
     for (let i = 0; i < 1000; i++) log.log('info', () => line, source);
     expect(log.text().length).toBeLessThanOrEqual(256_000 + 2000);
     expect(log.lineCount).toBeLessThan(300);
+  });
+
+  it('masks camelCase and single-quoted keys, other query keys, Basic, cookies, X-…-Token headers and SDES keys', () => {
+    expect(redactSecrets('{"accessToken":"a1","callToken":"c1","clientSecret":"s"}')).toBe('{"accessToken":"***","callToken":"***","clientSecret":"***"}');
+    expect(redactSecrets("{'token': 'abc'}")).toBe("{'token': '***'}");
+    expect(redactSecrets('https://h/x?jwt=abc&auth=def&ok=1')).toBe('https://h/x?jwt=***&auth=***&ok=1');
+    expect(redactSecrets('Authorization: Basic dXNlcjpwYXNz')).toBe('Authorization: Basic ***');
+    expect(redactSecrets('Cookie: sid=1; other=2')).toBe('Cookie: ***');
+    expect(redactSecrets('X-Auth-Token: abc')).toBe('X-Auth-Token: ***');
+    expect(redactSecrets('a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:WVNfX19zZW1jdGwgKCkgewkyMjA7fQp9CnVubGVz|2^20|1:32')).toBe(
+      'a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:***|2^20|1:32',
+    );
+    expect(redactSecrets('{"credential":"a\\"tail"}')).toBe('{"credential":"***"}');
+  });
+
+  it('stays fast on hostile input', () => {
+    const t0 = performance.now();
+    redactSecrets('eyJ'.repeat(3000));
+    redactSecrets('"token":"' + 'x'.repeat(8000));
+    expect(performance.now() - t0).toBeLessThan(500);
+  });
+
+  it('cuts a line longer than MAX_LOG_LINE before it is kept', () => {
+    const logger = new RingBufferLogger();
+    logger.log('info', () => 'x'.repeat(MAX_LOG_LINE * 10), { module: 'M', component: 'C' });
+    const text = logger.text();
+    expect(text.length).toBeLessThan(MAX_LOG_LINE + 200);
+    expect(text).toContain('more characters cut');
   });
 });

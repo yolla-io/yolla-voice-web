@@ -10,13 +10,12 @@ export type CallEndReason = 'localHangup' | 'remoteHangup' | 'busy' | 'noAnswer'
 /** Quality problem detected in the last statistics interval. */
 export type CallQualityWarning = 'high_rtt' | 'high_jitter' | 'high_packet_loss' | 'low_mos';
 
+/** The caller ID the called party sees, as the call token's `cli` sets it. */
 export type CallerID =
-  /** `From: "Anonymous" <sip:anonymous@anonymous.invalid>` with `Privacy: id`. */
+  /** The number is withheld. */
   | { kind: 'anonymous' }
-  /** `From: <sip:4917612345678@domain>`: a number verified for this account on the platform, written as given. */
-  | { kind: 'verified'; number: string }
-  /** `From: <sip:identity@domain>`, the identity the client authenticates with. */
-  | { kind: 'identity' };
+  /** A number verified for the account on the platform, written as the token gives it. */
+  | { kind: 'verified'; number: string };
 
 /** One audio device as the browser lists it (`navigator.mediaDevices.enumerateDevices`). */
 export interface AudioDevice {

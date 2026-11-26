@@ -35,14 +35,10 @@ declare const __YOLLA_PLATFORM_API_URL__: string | undefined;
 const BUILT_PLATFORM_API_URL = typeof __YOLLA_PLATFORM_API_URL__ === 'string' ? __YOLLA_PLATFORM_API_URL__ : undefined;
 const PLATFORM_API_URL = BUILT_PLATFORM_API_URL ?? 'https://platform.yolla.io/api';
 
+/** Options of a `VoiceClient`. Every field is optional: `new VoiceClient()` works as it is. */
 export interface VoiceClientConfiguration {
   /** Describes your app in the SIP `User-Agent` and in the platform's device record. All fields are optional. */
   app?: { name?: string; version?: string; build?: string; bundleId?: string };
-  /**
-   * Base URL of the platform's Client HTTP API. Defaults to the build's configured URL or `https://platform.yolla.io/api`.
-   * Builds with `YOLLA_PLATFORM_API_URL` accept only the configured base. HTTPS only.
-   */
-  platformURL?: string;
   /**
    * Devices for the next calls (ids from `listAudioDevices()`). A microphone that no longer exists (device ids change when
    * site data is cleared or the device is unplugged) is replaced by the system default and `call.inputDeviceId` is then
@@ -62,6 +58,7 @@ export interface VoiceClientConfiguration {
   uploadLogs?: boolean;
 }
 
+/** Options of one `VoiceClient.connect` call. */
 export interface ConnectOptions {
   /** Receives the call's events (the `Call` is also the argument of every callback). */
   delegate?: CallDelegate;
@@ -84,7 +81,7 @@ type TonePlayerLike = TonePlayer & { unlock?(): void; dispose?(): Promise<void> 
  * `call.resumeAudio()` from a gesture then.
  */
 export class VoiceClient {
-  readonly configuration: Readonly<VoiceClientConfiguration>;
+  readonly #configuration: Readonly<VoiceClientConfiguration>;
   // ES private fields: the bearer token lives in the user agent and the stats reporter below; none of it is reachable
   // through property enumeration, `JSON.stringify`, `console.log` or the public types.
   readonly #internals: VoiceClientInternals;
@@ -110,16 +107,16 @@ export class VoiceClient {
   #deviceEvents: { removeEventListener?: (type: string, listener: () => void) => void } | undefined;
   readonly #onDeviceChange = (): void => {
     try {
-      this.configuration.onAudioDevicesChanged?.();
+      this.#configuration.onAudioDevicesChanged?.();
     } catch (error) {
-      this.#log.warning(() => `onAudioDevicesChanged threw: ${String(error)}`);
+      this.#log.warning(() => `onAudioDevicesChanged threw: ${error instanceof Error ? error.name : typeof error}`);
     }
   };
 
-  /** Throws `invalid_argument` when `platformURL` is invalid or conflicts with the platform configured at build time. */
+  /** Creates the client; nothing is opened or sent until `connect`. */
   constructor(configuration: VoiceClientConfiguration = {}) {
     const internals = takeInternals(configuration);
-    this.configuration = configuration;
+    this.#configuration = configuration;
     this.#internals = internals;
     this.#clock = internals.clock ?? new SystemClock();
     this.#now = internals.now ?? Date.now;
@@ -135,7 +132,7 @@ export class VoiceClient {
     this.#tonePlayer = internals.tonePlayer ?? new AudioToneGenerator();
     this.#identity = internals.deviceIdentity ?? DeviceIdentity.shared;
     this.#tones = { ...defaultCallTones, ...internals.tones };
-    this.#platformURL = internals.apiURL ?? validatePlatformURL(configuration.platformURL);
+    this.#platformURL = internals.apiURL ?? PLATFORM_API_URL;
     const env = currentEnvironment();
     const browser = detectBrowser(env.userAgent, env.brands);
     this.#userAgentString = makeUserAgent({
@@ -144,7 +141,7 @@ export class VoiceClient {
       appBuild: configuration.app?.build,
       browser: browser.version ? `${browser.name} ${browser.version}` : browser.name,
     });
-    this.#log.info(() => `start ${this.#userAgentString} instance=${this.#identity.deviceId} mode=platform`);
+    this.#log.info(() => `start ${this.#userAgentString} instance=${this.#identity.deviceId}`);
     this.#watchDevices();
   }
 
@@ -184,7 +181,7 @@ export class VoiceClient {
   }
 
   #watchDevices(): void {
-    if (!this.configuration.onAudioDevicesChanged) return;
+    if (!this.#configuration.onAudioDevicesChanged) return;
     try {
       const target = (this.#internals.environment ?? globalThis).navigator?.mediaDevices;
       if (typeof target?.addEventListener !== 'function') return;
@@ -315,6 +312,8 @@ export class VoiceClient {
   // MARK: Placing a call
 
   async #placeCall(token: CallToken, options: ConnectOptions): Promise<Call> {
+    // The log is uploaded per call: lines of earlier calls (maybe placed under another token) never go with this one.
+    if (isExportableLogger(this.#logger)) this.#logger.discard(this.#logger.cursor);
     const abort = new AbortController();
     this.#connectAbort = abort;
     const onCallerAbort = (): void => abort.abort();
@@ -384,14 +383,14 @@ export class VoiceClient {
     const device = makeDeviceInfo({
       deviceId: this.#identity.deviceId,
       network: kind,
-      app: { version: this.configuration.app?.version, build: this.configuration.app?.build, bundleId: this.configuration.app?.bundleId },
+      app: { version: this.#configuration.app?.version, build: this.#configuration.app?.build, bundleId: this.#configuration.app?.bundleId },
     });
     return network.gateway(device, token.raw, signal);
   }
 
   /**
-   * Sends the log to `POST /v1/logs` as a zip and drops the delivered lines. One upload at a time (a call that ends
-   * meanwhile leaves its lines for the next one); a failure keeps the lines and is only logged.
+   * Sends this call's log to `POST /v1/logs` as a zip. One upload at a time; a failure is only logged and not retried:
+   * the next call starts a fresh log.
    */
   #uploadLogs(bearer: string): void {
     const logger = this.#logger;
@@ -519,7 +518,7 @@ export class VoiceClient {
   async #startCall(ua: SIPUserAgent, token: CallToken, gateway: Gateway, options: ConnectOptions, signal: AbortSignal): Promise<Call> {
     const delegate = options.delegate ?? {};
     // The tone player outlives calls: point it at this call's configured speaker (or back to the default).
-    const outputDeviceId = this.configuration.audio?.outputDeviceId;
+    const outputDeviceId = this.#configuration.audio?.outputDeviceId;
     this.#tonePlayer.setOutputDevice?.(outputDeviceId ?? null)?.catch(() => {});
     const media = await this.#mediaFactory.makeSession(
       makeMediaConfiguration({
@@ -602,7 +601,7 @@ export class VoiceClient {
       tonePlayer: this.#tonePlayer,
       ...(this.#internals.engine ? { configuration: this.#internals.engine } : {}),
       statsSink: reporter,
-      inputDeviceId: this.configuration.audio?.inputDeviceId ?? null,
+      inputDeviceId: this.#configuration.audio?.inputDeviceId ?? null,
       outputDeviceId: outputDeviceId ?? null,
     });
     const call = createCall({ callID: token.id, to: token.to, from: token.callerID, engine });
@@ -615,7 +614,7 @@ export class VoiceClient {
       .then(async () => {
         if (this.#current?.call === call) this.#current = undefined;
         await this.#stopUserAgent(ua);
-        if (gateway.sendLogsAfterCall && this.configuration.uploadLogs !== false) this.#uploadLogs(token.raw);
+        if (gateway.sendLogsAfterCall && this.#configuration.uploadLogs !== false) this.#uploadLogs(token.raw);
       })
       .catch((error: unknown) => this.#log.warning(() => `stopping the user agent failed: ${String(error)}`));
     return call;
@@ -630,22 +629,5 @@ function mediaLog(logger: Logger): (message: string, error?: unknown) => void {
   return (message, error) => log.info(() => (error === undefined ? message : `${message}: ${describe(error)}`));
 }
 
-function validatePlatformURL(value: string | undefined): string {
-  if (value === undefined) return PLATFORM_API_URL;
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    throw new VoiceError('invalid_argument', 'platformURL is not a valid URL');
-  }
-  if (url.protocol !== 'https:') throw new VoiceError('invalid_argument', 'platformURL must be an https: URL');
-  if (BUILT_PLATFORM_API_URL !== undefined) {
-    if (url.href.replace(/\/+$/, '') !== BUILT_PLATFORM_API_URL) {
-      throw new VoiceError('invalid_argument', 'platformURL must match the platform configured at build time');
-    }
-    return BUILT_PLATFORM_API_URL;
-  }
-  return value;
-}
 
 export type { CallerID };
