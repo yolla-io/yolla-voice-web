@@ -48,10 +48,9 @@ Use the TypeScript version in the lockfile so linting and declaration generation
 | `pnpm run example:install` | Builds nothing: packs the already built SDK (`pnpm pack`) and reinstalls the tarball into `example/node_modules`; run it after changing the SDK |
 | `pnpm run example:check` | Builds the SDK, then type-checks and builds both example pages against it (part of the CI job `check`) |
 
-GitLab CI runs on merge requests and the default branch with two parallel jobs: `check` (type checks, lint, unit tests with the
-coverage thresholds, build, package checks and the example build) and `e2e` (the Playwright suite in Chrome). Both publish JUnit
-reports. On `main`, after both pass, the `github` job copies the branch to GitHub; for a version tag it copies only the tag.
-Releases are built by the GitHub release workflow, see [Release](#release). `prepublishOnly` runs `check` and `check:package`.
+GitLab CI runs on merge requests and on `main`: `typecheck`, `lint` and `unit` start at once, `build` makes the production
+`dist/`, then `package` (package checks and the example build) and `e2e` use it. On `main`, after all of them pass, `github`
+copies the branch to GitHub. Unit and browser results appear in the merge request (JUnit reports). `prepublishOnly` runs `check` and `check:package`.
 
 ## Unit tests
 
@@ -107,30 +106,33 @@ and installs an SDK archive before launching the app.
 
 ## Release
 
-Development happens in GitLab. After the tests pass on `main`, the GitLab CI job `github` copies `main` to GitHub
-(`yolla-io/yolla-voice-web`); it copies version tags too. A version tag on GitHub runs the [release workflow](../.github/workflows/release.yml): the full checks, the npm package with provenance, and a GitHub
-release with the CHANGELOG notes and the package attached.
+Development happens in GitLab. After the pipeline passes on `main`, the GitLab CI job `github` copies `main` to GitHub
+(`yolla-io/yolla-voice-web`). There the [release workflow](../.github/workflows/release.yml) checks whether the `version` in
+`package.json` already has a tag. If not, it runs the full checks, publishes the npm package with provenance, and creates the tag
+`vX.Y.Z` and a GitHub release with the CHANGELOG notes and the package attached.
+
+To release:
 
 1. Set `version` in `package.json` ([semantic versioning](https://semver.org/)) and move the `[Unreleased]` entries of
-   [CHANGELOG.md](../CHANGELOG.md) under a new `## [X.Y.Z] - YYYY-MM-DD` heading. Add the version link at the bottom. Merge to `main`.
-2. Tag that commit `vX.Y.Z` in GitLab and push the tag. A tag such as `v1.1.0-beta.1` publishes a pre-release to the npm `next`
-   dist-tag.
-3. Watch the **Release** workflow in GitHub Actions. Re-running it for the same tag skips what already exists.
+   [CHANGELOG.md](../CHANGELOG.md) under a new `## [X.Y.Z] - YYYY-MM-DD` heading; add the version link at the bottom.
+   Check the notes with `node scripts/release-notes.mjs X.Y.Z`.
+2. Merge to `main`. No tag is needed: the release workflow creates it. A version such as `1.1.0-beta.1` is published as a
+   pre-release to the npm `next` dist-tag.
+3. Watch the **Release** workflow in GitHub Actions. Re-running it skips what already exists.
 
-Check the notes before tagging with `node scripts/release-notes.mjs X.Y.Z`. To save a validated archive locally, pass a file name
-to `pnpm run check:package`.
+To save a validated archive locally, pass a file name to `pnpm run check:package`.
 
 ### One-time setup
 
 | Where | What |
 | --- | --- |
 | GitHub | The repository `yolla-io/yolla-voice-web`. A fine-grained token for it with **Contents** and **Workflows**: read and write |
-| GitLab | **Settings → CI/CD → Variables**: `GITHUB_MIRROR_TOKEN` = the GitHub token, masked and protected. **Settings → Repository → Protected tags**: protect `v*`, so that tag pipelines receive the variable |
-| npm | The `@yolla-io` organization. For the first publish, add an npm automation token as the GitHub repository secret `NPM_TOKEN` |
-| npm, after the first publish | Package **Settings → Trusted publishing → GitHub Actions**: owner `yolla-io`, repository `yolla-voice-web`, workflow `release.yml`. Then delete the `NPM_TOKEN` secret |
+| GitLab | **Settings → CI/CD → Variables**: `GITHUB_MIRROR_TOKEN` = the GitHub token, masked and protected |
+| npm | The `@yolla-io` organization. A granular access token with read and write access to `@yolla-io`, stored as the GitHub repository secret `NPM_TOKEN` (**Settings → Secrets and variables → Actions**) |
+| npm, optional later | Trusted publishing instead of the token: package **Settings → Trusted publishing → GitHub Actions**: owner `yolla-io`, repository `yolla-voice-web`, workflow `release.yml`. Then delete the `NPM_TOKEN` secret |
 
-Do not commit in GitHub: the `github` job force-pushes `main` and replaces it. `package.json` (`repository`) and [CHANGELOG.md](../CHANGELOG.md) name the
-GitHub repository; npm provenance requires `repository.url` to match it.
+Do not commit in GitHub: the `github` job force-pushes `main` and replaces it. `package.json` (`repository`) and
+[CHANGELOG.md](../CHANGELOG.md) name the GitHub repository; npm provenance requires `repository.url` to match it.
 
 ## Contribution notes
 

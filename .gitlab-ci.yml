@@ -1,23 +1,27 @@
-# `check` (everything fast) and `e2e` (real Chrome) run in parallel on merge requests and the default branch. After both pass
-# on the default branch, `github` copies it to GitHub; a version tag is copied there too, and the GitHub release workflow
-# (.github/workflows/release.yml) builds and publishes it.
+# Pipelines run on merge requests and on main.
+#   check:   typecheck, lint, unit           (start at once, in parallel)
+#   build:   build                           (the production dist/, shared with the next stage)
+#   verify:  package, e2e                    (use the built dist/)
+#   publish: github                          (main only, after everything passed)
 #
-# CI/CD variable for `github`: GITHUB_MIRROR_TOKEN (masked, protected), a GitHub token that may push to GITHUB_REPO
-# (Contents and Workflows: read and write). Protect the `v*` tags in GitLab so that tag pipelines receive it.
+# `github` copies main to GitHub (yolla-io/yolla-voice-web). A new version in package.json is then released by the GitHub
+# workflow (.github/workflows/release.yml). CI/CD variable: GITHUB_MIRROR_TOKEN (masked, protected), a GitHub token that
+# may push to GITHUB_REPO (Contents and Workflows: read and write).
 
 variables:
   GITHUB_REPO: yolla-io/yolla-voice-web
 
 stages:
-  - test
+  - check
+  - build
+  - verify
   - publish
 
-# Merge requests, the default branch and version tags only: no second pipeline for a branch with an open merge request.
+# No second pipeline for a branch that has an open merge request.
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$/
 
 default:
   image: node:22-bookworm
@@ -32,33 +36,59 @@ default:
     paths:
       - .pnpm-store/
 
-.tests:
-  stage: test
-  rules:
-    - if: $CI_COMMIT_TAG == null # a tag is tested by the release workflow on GitHub
+# MARK: check
 
-# Types, lint, unit tests with the coverage thresholds, the production build, the package checks (public types, size
-# budget, API report, publint, attw) and the example build against the packed SDK.
-check:
-  extends: .tests
+typecheck:
+  stage: check
+  needs: []
   script:
     - pnpm run typecheck
+
+lint:
+  stage: check
+  needs: []
+  script:
     - pnpm run lint
+
+# Unit tests with the coverage thresholds; results appear in the merge request.
+unit:
+  stage: check
+  needs: []
+  script:
     - pnpm run coverage --reporter=default --reporter=junit --outputFile.junit=test-results/unit.xml
-    - pnpm run build
-    - pnpm run check:package:dist
-    - pnpm run example:check:dist
   artifacts:
     when: always
     reports:
       junit: test-results/unit.xml
 
+# MARK: build
+
+build:
+  stage: build
+  needs: []
+  script:
+    - pnpm run build
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - dist/
+
+# MARK: verify
+
+# The package as npm users get it: public types, size budget, API report, publint, attw, and the example built against it.
+package:
+  stage: verify
+  needs: [build]
+  script:
+    - pnpm run check:package:dist
+    - pnpm run example:check:dist
+
 # The Playwright suite in Google Chrome against a mock gateway and platform.
 e2e:
-  extends: .tests
+  stage: verify
+  needs: [build]
   script:
     - pnpm exec playwright install --with-deps chrome
-    - pnpm run build
     - PLAYWRIGHT_JUNIT_OUTPUT_FILE=test-results/e2e.xml pnpm run test:e2e:dist --reporter=list,junit
   artifacts:
     when: always
@@ -68,29 +98,19 @@ e2e:
     paths:
       - test-results/
 
-# Copies the tested default branch (as `main`) or the version tag to GitHub. GitHub is a read-only copy: the branch is
-# force-pushed, so anything committed there directly is replaced.
+# MARK: publish
+
+# Copies main to GitHub. GitHub is a read-only copy: the branch is force-pushed, anything committed there directly is replaced.
 github:
   stage: publish
+  needs: [typecheck, lint, unit, package, e2e]
   interruptible: false
   resource_group: github
   cache: []
   variables:
     GIT_DEPTH: 0 # the full history: GitHub refuses a push from a shallow clone
-  needs:
-    - job: check
-      optional: true
-    - job: e2e
-      optional: true
   rules:
-    - if: $GITHUB_MIRROR_TOKEN && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $GITHUB_MIRROR_TOKEN && $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GITHUB_MIRROR_TOKEN
   before_script: []
   script:
-    - remote="https://x-access-token:${GITHUB_MIRROR_TOKEN}@github.com/${GITHUB_REPO}.git"
-    - |
-      if [ -n "$CI_COMMIT_TAG" ]; then
-        git push "$remote" "refs/tags/$CI_COMMIT_TAG:refs/tags/$CI_COMMIT_TAG"
-      else
-        git push --force "$remote" "HEAD:refs/heads/main"
-      fi
+    - git push --force "https://x-access-token:${GITHUB_MIRROR_TOKEN}@github.com/${GITHUB_REPO}.git" "HEAD:refs/heads/main"
