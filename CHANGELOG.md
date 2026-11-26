@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-26
+
 First release.
 
 ### Added
@@ -38,3 +40,6 @@ First release.
 - CR and LF are rejected when serializing and parsing SIP messages.
 - `to`, `jti` and the gateway URL are validated before any network request.
 - JWTs, ICE passwords and `Authorization` headers are redacted in the SDK's log.
+
+[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/yolla-io/yolla-voice-web/releases/tag/v1.0.0

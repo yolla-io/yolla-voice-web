@@ -146,4 +146,4 @@ See [Browser support](docs/browser-support.md).
 
 ## License
 
-Copyright © Yollacalls OÜ. All rights reserved.
+Copyright © 2026 Yolla Calls International OÜ. All rights reserved. Use of the SDK requires a commercial agreement with Yolla; see [LICENSE](LICENSE).
