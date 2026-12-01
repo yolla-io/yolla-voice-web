@@ -24,7 +24,7 @@ The package includes ESM, CommonJS and TypeScript declarations and has zero runt
 1. The browser submits the destination to an authenticated endpoint on your backend.
 2. Your backend verifies that the user may call the destination and asks the Yolla platform, with your API key, for a `callToken`.
    The API key lives on your backend only; never ship it in the page. API access and keys come with your agreement with Yolla.
-3. Your backend returns the `callToken` to the browser. The token is short-lived and contains the destination, caller ID and call ID. Request a new one even when retrying the same number. Follow your backend's number format. The gateway expects the destination in the token as digits without a leading `+`.
+3. Your backend returns the `callToken` to the browser. The token is short-lived and contains the destination, caller ID and call ID. A token is valid for one call: request a new one even when retrying the same number. Follow your backend's number format. The gateway expects the destination in the token as digits without a leading `+`.
 
 For example, if your backend implements `POST /api/call-token`, the browser can request a token like this. The endpoint is part of your application.
 
