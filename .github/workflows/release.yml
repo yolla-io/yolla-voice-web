@@ -3,13 +3,9 @@
 # the tag and a GitHub release with the CHANGELOG notes and the package attached. Pushes that do not change the version end after the first job.
 # A version such as 1.1.0-beta.1 goes to the npm "next" dist-tag as a pre-release. A re-run skips what already exists.
 #
-# npm authentication, either:
-# - trusted publishing (OIDC, no secret): on npmjs.com, package Settings → Trusted publishing → GitHub Actions:
-#   yolla-io / yolla-voice-web / release.yml. The version is published directly.
-# - the NPM_TOKEN repository secret (an npm granular token for @yolla-io). npm lets such a token only stage a version, so it
-#   goes to the package's staged queue and a maintainer approves it on npmjs.com (Staged packages → Approve, with 2FA).
-#   Needed for the very first version, since trusted publishing is configured on an existing package. Delete the secret
-#   once trusted publishing is on.
+# npm authentication: trusted publishing (OIDC, no secret). On npmjs.com: package Settings → Trusted publishing →
+# GitHub Actions: yolla-io / yolla-voice-web / release.yml, with the "npm publish" permission. The version is published
+# directly, with provenance.
 name: Release
 
 on:
@@ -109,8 +105,6 @@ jobs:
           pnpm pack --out "$PACKAGE_FILE"
 
       - name: Publish to npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if npm view "$PACKAGE_NAME@$VERSION" version >/dev/null 2>&1; then
             echo "$PACKAGE_NAME@$VERSION is already on npm, skipping"
@@ -119,17 +113,7 @@ jobs:
           flags=(--access public --ignore-scripts --tag "${{ needs.version.outputs.dist_tag }}")
           # npm signs provenance only for public source repositories; a private one is refused (E422).
           if [ "${{ github.event.repository.private }}" = "false" ]; then flags+=(--provenance); fi
-          if [ -n "$NODE_AUTH_TOKEN" ]; then
-            # A token may only stage: the version waits for approval on npmjs.com.
-            if npm stage list "$PACKAGE_NAME" 2>/dev/null | grep -Fq "$VERSION"; then
-              echo "$PACKAGE_NAME@$VERSION is already staged, skipping"
-              exit 0
-            fi
-            npm stage publish "./$PACKAGE_FILE" "${flags[@]}"
-            echo "::notice::$PACKAGE_NAME@$VERSION is staged: approve it on npmjs.com (package → Staged packages → Approve)"
-          else
-            npm publish "./$PACKAGE_FILE" "${flags[@]}"
-          fi
+          npm publish "./$PACKAGE_FILE" "${flags[@]}"
 
       - name: Tag and GitHub release
         env:

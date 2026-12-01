@@ -5,6 +5,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-01
+
+### Changed
+
+- Releases are published to npm from GitHub Actions through npm trusted publishing, with provenance; no npm token is stored.
+
 ## [1.0.6] - 2026-12-01
 
 ### Changed
@@ -112,7 +118,8 @@ First release.
   no internal text. Exceptions thrown by app callbacks are logged by type only.
 - ICE servers from the gateway must be `stun:`/`turn:`/`turns:` URLs (at most 10). The package ships no source maps.
 
-[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.6...HEAD
+[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.7...HEAD
+[1.0.7]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.3...v1.0.4
