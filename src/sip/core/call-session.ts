@@ -59,6 +59,10 @@ export class SIPCallSession {
   private inviteTimeoutTimer: Timer | undefined;
   private earlyAnswerDelivered = false;
   private cancelSent = false;
+  /** The caller asked to cancel (or the INVITE timed out); true even after the call ended without the CANCEL going out. */
+  private cancelRequested = false;
+  private inviteSettled = false;
+  private settleWaiters: Array<() => void> = [];
   /** Branch of the INVITE the CANCEL went out for. */
   private cancelledBranch: string | undefined;
   private endReason: SIPEndReason | undefined;
@@ -104,6 +108,30 @@ export class SIPCallSession {
   }
 
   private async run(): Promise<void> {
+    try {
+      await this.runInvite();
+    } finally {
+      this.inviteDidSettle();
+    }
+  }
+
+  private inviteDidSettle(): void {
+    this.inviteSettled = true;
+    const waiters = this.settleWaiters;
+    this.settleWaiters = [];
+    for (const w of waiters) w();
+  }
+
+  /**
+   * Resolves once the INVITE has its final answer (and a late 2xx its ACK and BYE). The call can end before that: a
+   * hang-up stops waiting for the gateway after `endWait`, while the INVITE transaction is still live there.
+   */
+  waitUntilSettled(): Promise<void> {
+    if (this.inviteSettled) return Promise.resolve();
+    return new Promise((resolve) => this.settleWaiters.push(resolve));
+  }
+
+  private async runInvite(): Promise<void> {
     for (;;) {
       const request = this.currentInvite;
       try {
@@ -138,7 +166,12 @@ export class SIPCallSession {
   }
 
   private async handleProvisional(response: SIPResponse): Promise<void> {
-    if (!(this.state === 'calling' || this.state === 'proceeding' || this.state === 'early' || this.state === 'cancelling')) return;
+    if (!(this.state === 'calling' || this.state === 'proceeding' || this.state === 'early' || this.state === 'cancelling')) {
+      // The hang-up stopped waiting before the gateway said anything: the INVITE is still live there and its CANCEL
+      // could not be sent until now (RFC 3261 §9.1).
+      if (this.state === 'terminated' && this.cancelRequested && !this.cancelSent) this.sendCancel();
+      return;
+    }
     if (response.statusCode === 100) {
       if (this.state === 'calling') this.setState('proceeding');
     } else {
@@ -185,7 +218,7 @@ export class SIPCallSession {
         return false;
       }
       if (this.state === 'cancelling') {
-        await this.sendByeAndTerminate({ kind: 'localCancel' });
+        await this.sendByeAndTerminate(this.pendingCancelOutcome); // a timeout's cancel stays a timeout
         return false;
       }
       this.inviteTimeoutTimer?.cancel();
@@ -196,7 +229,14 @@ export class SIPCallSession {
       this.setState('confirmed');
       return false;
     }
-    if (status >= 300 && status < 400) return this.handleRedirect(response, request);
+    if (status >= 300 && status < 400) {
+      // A redirect that crossed the cancel is not followed: a new INVITE would ring with nobody calling.
+      if (this.state === 'cancelling') {
+        await this.terminate(this.pendingCancelOutcome);
+        return false;
+      }
+      return this.handleRedirect(response, request);
+    }
     if (status === 487 && (this.state === 'cancelling')) {
       await this.terminate(this.pendingCancelOutcome);
       return false;
@@ -219,10 +259,9 @@ export class SIPCallSession {
     this.factory.stamp(ack);
     this.factory.stamp(bye);
     this.log.info(() => `late 2xx for terminated call ${this.callID}: sending ACK and BYE`);
-    // Deliberate difference from iOS (which sends this BYE straight to the transaction layer): the BYE goes through the
-    // `RequestSender`, so it carries the `Authorization: Bearer` (or the digest) like every other request the gateway
-    // sees. The ACK stays stateless. Detached: this may run inside the UA receive loop, which must stay free to deliver
-    // the BYE's response.
+    // The BYE goes through the `RequestSender`, so it carries the `Authorization: Bearer` like every other request. The
+    // ACK stays stateless. Detached: this may run inside the UA receive loop, which must stay free to deliver the BYE's
+    // response.
     void (async () => {
       if (sendAck) await this.transactions.sendStateless(ack).catch(() => {});
       await this.sender.send(bye).catch(() => {});
@@ -264,15 +303,21 @@ export class SIPCallSession {
   private async cancelWith(outcome: SIPEndReason): Promise<void> {
     switch (this.state) {
       case 'calling':
+        this.cancelRequested = true;
         this.pendingCancelOutcome = outcome;
         this.setState('cancelling'); // CANCEL goes out on the first provisional (RFC 3261 §9.1)
         break;
       case 'proceeding':
       case 'early':
+        this.cancelRequested = true;
         this.pendingCancelOutcome = outcome;
         this.setState('cancelling');
         this.sendCancel();
         break;
+      case 'cancelling':
+        // Already being cancelled for the INVITE timeout: the user's own hang-up is what ends the call now.
+        if (outcome.kind === 'localCancel') this.pendingCancelOutcome = outcome;
+        return;
       case 'confirmed':
         // The 2xx got here before the caller's cancel (or the caller could not use the answer): there is nothing left
         // to CANCEL, the dialog ends with a BYE (RFC 3261 §15).
@@ -281,7 +326,7 @@ export class SIPCallSession {
       default:
         return;
     }
-    this.cancelTimeoutTimer = this.timer(this.timers.cancelWait, () => this.terminate(outcome));
+    this.cancelTimeoutTimer = this.timer(this.timers.cancelWait, () => this.terminate(this.pendingCancelOutcome));
   }
 
   /**
@@ -299,6 +344,22 @@ export class SIPCallSession {
   /** Answers an in-dialog request with a bare status; a failed write is not worth failing the call over. */
   private reply(request: SIPRequest, id: ServerTransactionID, status: number): Promise<void> {
     return this.transactions.respond(SIPResponse.to(request, status), id).catch(() => {});
+  }
+
+  /**
+   * For the user agent that is about to close its connection: no provisional has come, so the CANCEL has not gone out,
+   * and after the close it never could. It cannot overtake the INVITE on the same WebSocket, which is what RFC 3261 §9.1
+   * waits for a provisional for. Resolves once the CANCEL is written.
+   */
+  async sendCancelBeforeClosing(): Promise<void> {
+    if (!this.cancelRequested || this.cancelSent || this.inviteSettled) return;
+    this.cancelSent = true;
+    this.cancelledBranch = this.currentInvite.topVia?.branch;
+    try {
+      await this.transactions.sendStateless(this.factory.cancel(this.currentInvite));
+    } catch (error) {
+      this.log.warning(() => `CANCEL failed: ${String(error)}`);
+    }
   }
 
   private sendPendingCancelIfNeeded(): void {
@@ -405,6 +466,7 @@ export class SIPCallSession {
       case 'calling':
       case 'proceeding':
       case 'early':
+      case 'cancelling':
         await this.cancelWith({ kind: 'localCancel' });
         return;
       case 'confirmed':
@@ -432,13 +494,28 @@ export class SIPCallSession {
     const bye = dialog.makeRequest(Method.BYE);
     if (this.pendingByeReason) bye.headers.add('Reason', this.pendingByeReason.toString());
     this.factory.stamp(bye);
-    try {
-      const result = await this.sender.send(bye);
-      this.dialog?.syncLocalCSeq(result.request.cseq?.number ?? 0);
-    } catch (error) {
-      this.log.warning(() => `BYE failed: ${String(error)}`);
-    }
-    await this.terminate(reason);
+    // The BYE gets `endWait` to be answered; then the call ends anyway and the transaction is left to time out.
+    const limit = this.timer(this.timers.endWait, async () => {
+      if (this.state === 'terminated') return;
+      this.log.warning(() => `no answer to BYE in ${this.timers.endWait} ms, ending the call`);
+      await this.terminate(this.reasonAfterBye(reason));
+    });
+    void (async () => {
+      try {
+        const result = await this.sender.send(bye);
+        this.dialog?.syncLocalCSeq(result.request.cseq?.number ?? 0);
+      } catch (error) {
+        if (this.state !== 'terminated') this.log.warning(() => `BYE failed: ${String(error)}`);
+      }
+      await this.terminate(this.reasonAfterBye(reason));
+    })();
+    await this.waitUntilTerminated();
+    limit.cancel();
+  }
+
+  /** The BYE of a cancel that the answer crossed ends the call as that cancel does now: the user may have hung up since. */
+  private reasonAfterBye(reason: SIPEndReason): SIPEndReason {
+    return this.cancelRequested ? this.pendingCancelOutcome : reason;
   }
 
   // MARK: re-INVITE

@@ -330,6 +330,7 @@ export class CallEngine {
       case 'connecting':
       case 'ringing':
         this.stopRingback(); // the user ended the attempt; do not wait for the 487
+        this.terminating = true; // the CANCEL may wait for a provisional: that one must not start the ringing
         await this.#signaling.cancel();
         return;
       case 'connected':
@@ -378,6 +379,7 @@ export class CallEngine {
       try {
         offer = await this.#media.createOffer({ hold, iceRestart: false });
       } catch (error) {
+        await this.#media.rollback(); // the direction is changed before the offer is asked for: put it back
         this.holdRequested = false;
         await this.applyMicrophone();
         throw Errors.toVoiceError(error);

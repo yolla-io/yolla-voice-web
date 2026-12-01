@@ -52,15 +52,14 @@ src/index.ts  ──exports──▶  src/voice            public API, call engi
 
 These are easy to break and the platform depends on them.
 
-- **Numbers without `+`.** With a leading `+` the gateway answers `484`. The SDK sends the number exactly as written in the token and
-  never rewrites it.
-- **Bundle restoration.** The gateway (FreeSWITCH) answers a bundled offer without `a=group:BUNDLE` and `a=mid`. The SDK restores them
+- **Numbers as written.** The SDK sends the number exactly as written in the token and never rewrites it.
+- **Bundle restoration.** A gateway may answer a bundled offer without `a=group:BUNDLE` and `a=mid`. The SDK restores them
   before `setRemoteDescription`.
 - **Codec preference.** The SDK prefers Opus and telephone-event for DTMF. If codec capability discovery or `setCodecPreferences` is unavailable or fails, it leaves the browser's codec preferences unchanged.
 - **Full ICE gathering before the INVITE.** No trickle ICE.
 - **REGISTER before INVITE**, with the token as Bearer credential. A `401` or `407` is final: the token is never refreshed.
-- **Token on the INVITE.** The gateway checks the token only on the initial INVITE; requests inside the dialog (re-INVITE, BYE, ACK) are
-  authorized by the dialog. The WebSocket upgrade carries no `Authorization`, which a browser could not set anyway.
+- **Token on requests.** The SDK sends the call token as `Authorization: Bearer` on its SIP requests. The WebSocket upgrade carries no
+  `Authorization`, which a browser could not set anyway.
 - **`From` must match the authenticated user.**
 - **One SIP message per WebSocket frame; one user agent per call.**
 - **Errors.** The message combines the SIP reason phrase with the `Reason` header text (RFC 3326); `X-Error-Code` from the gateway or the

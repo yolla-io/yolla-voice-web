@@ -16,7 +16,12 @@ export interface SIPTimers {
   timerF: number;
   /** Wait for ACK after a non-2xx answer to an INVITE (server side). */
   timerH: number;
-  /** Wait for the 487 after CANCEL. */
+  /**
+   * How long a call that is being ended waits for the gateway (the 487 after a CANCEL, the answer to a BYE, a first
+   * provisional to send the CANCEL on) before it ends anyway: the user has hung up.
+   */
+  endWait: number;
+  /** Wait for the 487 after CANCEL; the same as `endWait`. */
   cancelWait: number;
   /**
    * INVITE client: the wait for a final response after a provisional one, restarted by each provisional.
@@ -33,7 +38,8 @@ function makeTimers(overrides: Partial<Pick<SIPTimers, 't1' | 'timerC'>> = {}): 
     timerB: t64,
     timerF: t64,
     timerH: t64,
-    cancelWait: t64,
+    endWait: 3000,
+    cancelWait: 3000,
     timerC: overrides.timerC ?? 180_000,
   };
 }

@@ -120,7 +120,7 @@ const names = (warnings: ReadonlySet<QualityWarning>): string[] | undefined =>
 const lossPercent = (lost: number, received: number): number | undefined =>
   received + lost > 0 ? (lost / (received + lost)) * 100 : undefined;
 
-/** Roundings like Swift's `.rounded()` (half away from zero) for the non-negative values used here. */
+/** Rounding half away from zero for the non-negative values used here. */
 const roundHalfUp = (x: number): number => Math.floor(x + 0.5);
 
 /** Warning changes kept for the final report: it is sent with `keepalive`, whose body the browser limits to 64 KB. */
