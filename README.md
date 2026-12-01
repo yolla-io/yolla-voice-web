@@ -62,7 +62,7 @@ callButton.onclick = async () => {
         callDidConnect: () => showStatus('Connected'),
         callDidFailToConnect: (_call, error) => showStatus(`Call failed (${error.code})`),
         callDidDisconnect: (_call, reason) => showStatus(`Call ended (${reason})`),
-        callAudioPlaybackBlocked: (blocked) => showResumeButton(() => blocked.resumeAudio()),
+        callAudioPlaybackBlocked: (call) => showResumeButton(() => call.resumeAudio()),
       },
     });
   } catch (error) {
@@ -150,6 +150,15 @@ See [Browser support](docs/browser-support.md).
 
 The [`example`](example) directory of the repository has two pages built on this package: a minimal call page and a full
 softphone with call controls, audio devices and statistics. See [Examples](docs/guides/examples.md) for how to run them.
+
+## Privacy
+
+To place calls the SDK sends the platform a random device identifier it generates and keeps in `localStorage`, browser and
+operating-system information (name and version, language, country, time zone, network type when the browser reports it), your
+app's name, version and build, call quality statistics and, when the platform asks for it, the call's diagnostic log. The log is
+kept in memory only, with secrets masked, and contains the dialled number and network addresses. The call token travels only as a
+bearer credential over HTTPS; requests carry no cookies. The SDK does not track users. The full list is in the
+[API reference](docs/api.md#privacy).
 
 ## Support
 

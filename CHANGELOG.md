@@ -5,6 +5,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-01
+
+### Changed
+
+- The README has a Privacy section, as the iOS SDK's README does.
+- The getting-started guide says that a call token is valid for one call; the README's example names the callback argument as the
+  guide does.
+
 ## [1.0.4] - 2026-12-01
 
 Call ending is more robust.
@@ -98,7 +106,8 @@ First release.
   no internal text. Exceptions thrown by app callbacks are logged by type only.
 - ICE servers from the gateway must be `stun:`/`turn:`/`turns:` URLs (at most 10). The package ships no source maps.
 
-[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.1...v1.0.2
