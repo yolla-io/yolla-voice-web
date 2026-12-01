@@ -5,6 +5,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-01
+
+### Changed
+
+- The public copy of the repository no longer contains the build pipeline configuration.
+
 ## [1.0.5] - 2026-12-01
 
 ### Changed
@@ -106,7 +112,8 @@ First release.
   no internal text. Exceptions thrown by app callbacks are logged by type only.
 - ICE servers from the gateway must be `stun:`/`turn:`/`turns:` URLs (at most 10). The package ships no source maps.
 
-[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.5...HEAD
+[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.6...HEAD
+[1.0.6]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.2...v1.0.3
