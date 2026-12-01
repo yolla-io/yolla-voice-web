@@ -139,10 +139,29 @@ export class SIPUserAgent {
       await Promise.race([ended, this.clock.sleep(CALL_END_WAIT_MS, limit.signal).catch(() => {})]);
       limit.abort();
     }
+    // Also for a call that has ended while its INVITE has not (see `stopWhenCallSettles`): the last chance.
+    await session?.sendCancelBeforeClosing();
     this.session = undefined;
     await this.registration?.stop();
     this.registration = undefined;
     await this.transport.disconnect();
+  }
+
+  /**
+   * Stops the user agent once the INVITE of its call has its final answer, for at most Timer B.
+   *
+   * A call that was hung up ends for the app after a short wait, with the INVITE possibly still live at the gateway.
+   * Until it is over the connection has to stay: a late provisional still needs its CANCEL, a late 2xx its ACK and BYE.
+   * A call that ended in the ordinary way has nothing left and stops at once.
+   */
+  async stopWhenCallSettles(): Promise<void> {
+    const session = this.session;
+    if (this.started && session) {
+      const limit = new AbortController();
+      await Promise.race([session.waitUntilSettled(), this.clock.sleep(this.timers.timerB, limit.signal).catch(() => {})]);
+      limit.abort();
+    }
+    await this.stop();
   }
 
   // MARK: Transport events
@@ -297,9 +316,8 @@ export class SIPUserAgent {
     this.log.info(() => `terminating stray dialog ${callID} to-tag ${to.tag ?? '-'}`);
     const ack = make(Method.ACK, cseq.number);
     const bye = make(Method.BYE, cseq.number + 1);
-    // Detached: this runs inside the receive loop, which must stay free to deliver the BYE's response. Deliberate
-    // difference from iOS: the BYE goes through the `RequestSender` and so carries the `Authorization: Bearer` (or the
-    // digest); the ACK stays stateless.
+    // Detached: this runs inside the receive loop, which must stay free to deliver the BYE's response. The BYE goes
+    // through the `RequestSender` and so carries the `Authorization: Bearer`; the ACK stays stateless.
     void (async () => {
       await this.transactions.sendStateless(ack).catch(() => {});
       await this.sender.send(bye).catch(() => {});

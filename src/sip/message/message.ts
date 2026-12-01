@@ -96,7 +96,7 @@ function parseAll<T>(values: string[], parse: (s: string) => T): T[] {
     try {
       out.push(parse(v));
     } catch {
-      /* skipped, like the iOS compactMap */
+      /* an unparsable value is skipped */
     }
   }
   return out;

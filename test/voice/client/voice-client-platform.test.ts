@@ -37,7 +37,7 @@ describe('VoiceClient token calls', () => {
     expect(invite.headers.get('From')?.startsWith(`<sip:${DEFAULT_JTI}@${DOMAIN}>;tag=`)).toBe(true);
     expect(invite.headers.get('Privacy')).toBeUndefined();
     expect(invite.headers.get('Authorization')).toBe(`Bearer ${token}`);
-    expect(invite.headers.get('X-Client-Call-ID')).toBeUndefined(); // the platform has no clientCallId since 2026-11-22, as on iOS
+    expect(invite.headers.get('X-Client-Call-ID')).toBeUndefined(); // no client call id is sent
     expect(invite.headers.get('X-Custom-Params')).toBeUndefined();
     expect(invite.body).toBe('offer-1');
     expect(invite.headers.get('Contact')).toContain(`+sip.instance="<urn:uuid:${INSTANCE_ID}>"`);
@@ -563,7 +563,7 @@ describe('VoiceClient log upload', () => {
     expect(logs.uploads).toEqual([]);
   });
 
-  it('cannot be turned off by the app (the platform decides, as on iOS)', async () => {
+  it('cannot be turned off by the app (the platform decides)', async () => {
     const logs = new RecordingLogsNetwork();
     const env = new ClientEnv({
       gateway: makeGateway({ sendLogsAfterCall: true }),

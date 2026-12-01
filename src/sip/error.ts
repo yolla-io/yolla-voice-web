@@ -28,7 +28,7 @@ interface SIPErrorDetails {
   contacts?: NameAddr[];
 }
 
-/** Every failure of the SIP layer. `kind` is the discriminator, mirroring the iOS `SIPError` cases. */
+/** Every failure of the SIP layer. `kind` is the discriminator. */
 export class SIPError extends Error {
   readonly kind: SIPErrorKind;
   readonly details: SIPErrorDetails;

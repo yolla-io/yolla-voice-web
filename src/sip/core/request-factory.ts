@@ -14,7 +14,7 @@ import type { RandomSource } from '../random';
 import type { SIPConfiguration } from './configuration';
 import type { SIPHeader } from '../message/headers';
 
-/** Builds the requests of the user agent; the wire shape matches the iOS `RequestFactory`. */
+/** Builds the requests of the user agent. */
 export class RequestFactory {
   static readonly allow = 'INVITE, ACK, CANCEL, BYE, OPTIONS';
 

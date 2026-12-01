@@ -3,7 +3,7 @@ function base64URL(text: string): string {
   return Buffer.from(text, 'utf8').toString('base64').replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
-/** A token carrying exactly these claims (keys sorted, as the iOS helper does). */
+/** A token carrying exactly these claims (keys sorted). */
 export function tokenWith(claims: Record<string, unknown>): string {
   const sorted = Object.fromEntries(Object.entries(claims).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   return [base64URL('{"alg":"ES256","typ":"JWT"}'), base64URL(JSON.stringify(sorted)), 'c2ln'].join('.');

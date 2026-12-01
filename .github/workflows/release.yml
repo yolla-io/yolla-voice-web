@@ -1,4 +1,4 @@
-# Releases a new version. GitLab CI tests main and copies it here only when everything passed, so this workflow does not
+# Releases a new version. The tests have passed before a change reaches this repository, so this workflow does not
 # test again. When "version" in package.json has no tag vX.Y.Z yet, it builds the package, publishes it to npm and creates
 # the tag and a GitHub release with the CHANGELOG notes and the package attached. Pushes that do not change the version end after the first job.
 # A version such as 1.1.0-beta.1 goes to the npm "next" dist-tag as a pre-release. A re-run skips what already exists.
