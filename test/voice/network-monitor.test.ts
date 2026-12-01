@@ -124,7 +124,7 @@ describe('BrowserNetworkMonitor', () => {
     expect(paths.map((p) => [p.isSatisfied, [...p.interfaces]])).toEqual([
       [true, ['wifi']], [false, []], [true, ['wifi']], [true, ['cellular']],
     ]);
-    // the sequence feeds the iOS rules: loss alone is not significant, the return and the interface change are
+    // the sequence feeds the rules: loss alone is not significant, the return and the interface change are
     expect(isSignificantChange(paths[0], paths[1]!)).toBe(false);
     expect(isSignificantChange(paths[1], paths[2]!)).toBe(true);
     expect(isSignificantChange(paths[2], paths[3]!)).toBe(true);

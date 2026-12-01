@@ -29,7 +29,7 @@ interface QualityThresholds {
 
 const defaultThresholds: QualityThresholds = { rttMs: 400, jitterMs: 30, lossPercent: 3, mos: 3.5, clearIntervals: 2 };
 
-/** Turns one `MediaStats` snapshot per second into a quality sample and hysteretic warnings (same thresholds as iOS). */
+/** Turns one `MediaStats` snapshot per second into a quality sample and hysteretic warnings. */
 export class QualityMonitor {
   private readonly current = new Set<QualityWarning>();
   private previous: MediaStats | undefined;

@@ -8,7 +8,7 @@
 //
 
 /**
- * A buffered single-consumer event stream (the counterpart of Swift's `AsyncStream`): events emitted before the
+ * A buffered single-consumer event stream : events emitted before the
  * consumer starts iterating are kept; after `finish()` the buffered events are still delivered, then iteration ends.
  */
 export class EventStream<T> implements AsyncIterable<T> {

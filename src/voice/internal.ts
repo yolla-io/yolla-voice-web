@@ -39,7 +39,7 @@ export interface EnvironmentProbe {
   fetch?: unknown;
 }
 
-/** Test seams and options the web SDK does not expose (the iOS SDK does not either). Not part of the public API. */
+/** Test seams and options the web SDK does not expose. Not part of the public API. */
 export interface VoiceClientInternals {
   /** REGISTER before the call. Default `true`. */
   register?: boolean;

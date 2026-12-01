@@ -393,7 +393,7 @@ export class WebRTCMediaSession implements MediaSession {
     }
     if (!provisional && answer === this.lastRemoteAnswer && state === 'stable') return;
     if (!sdp.hasAudio(answer)) throw new MediaError('invalidRemoteSDP', 'no audio m-line');
-    // Gateways (FreeSWITCH) may answer a bundled offer without the BUNDLE group; `max-bundle` refuses such an answer.
+    // A gateway may answer a bundled offer without the BUNDLE group; `max-bundle` refuses such an answer.
     const local = this.pc.localDescription;
     const applied = local ? sdp.restoringBundle(answer, local.sdp) : answer;
     try {
@@ -401,7 +401,7 @@ export class WebRTCMediaSession implements MediaSession {
     } catch (error) {
       if (this.closed) throw new MediaError('closed');
       if (provisional) {
-        // Early media is a courtesy; the 2xx will carry the final answer (iOS parity: it ignores early SDP failures).
+        // Early media is a courtesy; the 2xx will carry the final answer (an early SDP failure is ignored).
         this.log('provisional answer rejected, waiting for the final one', error);
         return;
       }

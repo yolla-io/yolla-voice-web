@@ -5,6 +5,27 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-01
+
+Call ending is more robust.
+
+### Fixed
+
+- Hanging up never waits long for the gateway: a BYE or a CANCEL that is not answered in 3 seconds ends the call anyway
+  (it was up to 32 seconds).
+- A hang-up while the call is already being cancelled because it timed out ends it as the user's cancel.
+- A cancelled call that the gateway answers at the same moment keeps its reason (a timeout stays a timeout), and a redirect that
+  crosses the cancel is not followed.
+- The connection of a call that was hung up before the gateway answered stays open until the INVITE is over, so a late
+  provisional answer still gets its CANCEL and a late answer its ACK and BYE instead of leaving a call ringing or billed.
+  `disconnect()` and `dispose()` close it at once; the CANCEL not yet sent goes out first.
+- Cancelling an attempt while ringing no longer lets a late provisional answer restart the ringback.
+- A failed hold request puts the microphone direction back before the error is reported.
+
+### Changed
+
+- Comments and the contributor docs no longer describe other SDKs' code, the gateway software or the release infrastructure.
+
 ## [1.0.3] - 2026-11-26
 
 ### Changed
@@ -77,7 +98,8 @@ First release.
   no internal text. Exceptions thrown by app callbacks are logged by type only.
 - ICE servers from the gateway must be `stun:`/`turn:`/`turns:` URLs (at most 10). The package ships no source maps.
 
-[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.0...v1.0.1
