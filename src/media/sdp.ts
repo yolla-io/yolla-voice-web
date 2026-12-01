@@ -78,7 +78,7 @@ export function settingDirection(sdp: string, to: SDPDirection): string {
 }
 
 /**
- * An answer to a bundled offer that came back without `a=group:BUNDLE` (FreeSWITCH does this, and may leave out `a=mid`
+ * An answer to a bundled offer that came back without `a=group:BUNDLE` (some gateways do this, and may leave out `a=mid`
  * too, or answer with a different one): a `max-bundle` peer connection needs the group and the mid of the offer, so the
  * single media section gets the OFFER's mid (rewritten when different, added when missing) and the group is put back
  * (or corrected). Only for an answer with a single media section and an offer with BUNDLE and a mid; anything else is

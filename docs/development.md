@@ -32,53 +32,8 @@ Use the TypeScript version in the lockfile so linting and declaration generation
 | `pnpm run example:install` | Builds nothing: packs the already built SDK (`pnpm pack`) and reinstalls the tarball into `example/node_modules`; run it after changing the SDK |
 | `pnpm run example:check` | Builds the SDK, then type-checks and builds both example pages against it (part of the CI job `check`) |
 
-GitLab CI runs on merge requests and on `main`: `version` (merge requests only: the version must not be published yet, see [Release](#release)), `typecheck`, `lint` and `unit` start at once, `build` makes the production
-`dist/`, then `package` (package checks and the example build) and `e2e` use it. On `main`, after all of them pass, `github`
-copies the branch to GitHub. Unit and browser results appear in the merge request (JUnit reports). `prepublishOnly` runs `check` and `check:package`.
-
-## Unit tests
-
-`test/` mirrors `src/`: `test/sip`, `test/media`, `test/voice`. Tests run in Node against fakes (a fake WebSocket transport, fake media
-session, a test clock). SIP messages and SDP samples live in fixture files next to the tests. A change that fixes a bug should come with a regression test.
-
-## End-to-end tests
-
-`e2e/` runs the built public bundle in real Chrome with real WebRTC against a mock gateway. Requirements: system Google Chrome
-(Playwright's bundled browsers are not used) and the `openssl` command for the mock gateway's self-signed certificate.
-
-```sh
-pnpm run test:e2e
-pnpm exec playwright test -g "hold"      # a subset; rebuild first: pnpm run build && node e2e/build.mjs
-```
-
-Details, layout and what is not covered: [End-to-end tests](../e2e/README.md).
-
-## Lint rules
-
-ESLint runs `typescript-eslint` with type-aware checks. The rules that matter most in practice:
-
-- `no-floating-promises` and `no-misused-promises` are errors: an unawaited promise must be handled on purpose (`await`, `void`, or
-  `.catch`).
-- `no-explicit-any` and `consistent-type-imports` are errors.
-- The `no-unsafe-*` family, `require-await`, `restrict-template-expressions` and `unbound-method` are switched off.
-- Tests and config files relax the promise rules because fakes throw and reject whatever a test configures.
-
-`tsconfig.json` is strict, including `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`.
-
-## Project layout
-
-| Path | Role |
-| --- | --- |
-| `src/voice` | Public API and the call engine; the only layer exported |
-| `src/sip` | SIP user agent (internal) |
-| `src/media` | WebRTC session, SDP, tones, quality monitor (internal) |
-| `src/common` | Shared clock, event stream, UUID helpers |
-| `test` | Unit tests |
-| `e2e` | Real-browser tests |
-| `example` | Minimal calling page and full softphone in one Vite and TypeScript project that imports the SDK package |
-| `scripts` | Package checks (`check-types`, `check-size`) and the example packer |
-| `etc` | The committed public API report |
-| `docs` | Documentation |
+CI runs on merge requests and on `main`: `version` (merge requests only: the version must not be published yet, see [Release](#release)), `typecheck`, `lint` and `unit` start at once, `build` makes the production
+`dist/`, then `package` (package checks and the example build) and `e2e` use it. Unit and browser results appear in the merge request (JUnit reports). `prepublishOnly` runs `check` and `check:package`.
 
 ## Example pages
 
@@ -90,11 +45,9 @@ and installs an SDK archive before launching the app.
 
 ## Release
 
-Development happens in GitLab. After the pipeline passes on `main`, the GitLab CI job `github` copies `main` to GitHub
-(`yolla-io/yolla-voice-web`). There the [release workflow](../.github/workflows/release.yml) checks whether the `version` in
-`package.json` already has a tag. If not, it builds and publishes the npm package (with provenance once the GitHub repository is public), and creates the tag
-`vX.Y.Z` and a GitHub release with the CHANGELOG notes and the package attached. The published `package.json` has no `scripts`
-or `devDependencies`.
+When a change reaches `main` and `version` in `package.json` has no tag yet, the [release workflow](../.github/workflows/release.yml)
+builds and publishes the npm package, and creates the tag `vX.Y.Z` and a GitHub release with the CHANGELOG notes and the package
+attached. The published `package.json` has no `scripts` or `devDependencies`.
 
 **Every change is a release.** A merge request into `main` must carry a `version` in `package.json` that is not yet published on
 npm and not lower than the one on `main`, with its `## [X.Y.Z] - YYYY-MM-DD` section in [CHANGELOG.md](../CHANGELOG.md); the CI
@@ -113,18 +66,6 @@ To release:
 3. Watch the **Release** workflow in GitHub Actions. Re-running it skips what already exists.
 
 To save a validated archive locally, pass a file name to `pnpm run check:package`.
-
-### One-time setup
-
-| Where | What |
-| --- | --- |
-| GitHub | The repository `yolla-io/yolla-voice-web`. A fine-grained token for it with **Contents** and **Workflows**: read and write |
-| GitLab | **Settings → CI/CD → Variables**: `GITHUB_MIRROR_TOKEN` = the GitHub token, masked and protected |
-| npm, first version | A granular access token with read and write access to `@yolla-io`, stored as the GitHub repository secret `NPM_TOKEN` (**Settings → Secrets and variables → Actions**). npm lets a token only stage a version: after the workflow ran, approve it on npmjs.com (package → **Staged packages → Approve**, with 2FA) |
-| npm, then | Trusted publishing: package **Settings → Trusted publishing → GitHub Actions**: owner `yolla-io`, repository `yolla-voice-web`, workflow `release.yml`. Delete the `NPM_TOKEN` secret. Later versions are published directly, with no approval step |
-
-Do not commit in GitHub: the `github` job force-pushes `main` and replaces it. `package.json` (`repository`) and
-[CHANGELOG.md](../CHANGELOG.md) name the GitHub repository; npm provenance requires `repository.url` to match it.
 
 ## Contribution notes
 

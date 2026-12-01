@@ -40,7 +40,7 @@ test.describe('a call through the public API', () => {
     expect(invite.uri.user).toBe(token.to);
     expect(invite.uri.host).toBe('sip.test');
     expect(invite.from?.uri.user).toBe(token.jti);
-    expect(invite.headers.get('X-Client-Call-ID')).toBeUndefined(); // the platform has no clientCallId, as on iOS
+    expect(invite.headers.get('X-Client-Call-ID')).toBeUndefined(); // no client call id is sent
     expect(invite.headers.get('Authorization')).toBe(`Bearer ${token.token}`);
     expect(invite.contentType).toMatch(/application\/sdp/);
     expect(sdpOf(invite).match(/^m=/gm)).toHaveLength(1);

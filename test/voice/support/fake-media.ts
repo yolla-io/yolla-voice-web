@@ -90,7 +90,7 @@ export class FakeMedia implements MediaSession {
   }
 }
 
-/** A `MediaStats` with every counter zero unless overridden (the iOS `MediaStats(...)` initializer). */
+/** A `MediaStats` with every counter zero unless overridden. */
 export function mediaStats(overrides: Partial<MediaStats> = {}): MediaStats {
   return { ...emptyMediaStats(), ...overrides };
 }

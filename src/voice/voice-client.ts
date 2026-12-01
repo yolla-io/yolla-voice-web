@@ -105,6 +105,8 @@ export class VoiceClient {
   #connecting: Promise<Call> | undefined;
   #userAgent: SIPUserAgent | undefined;
   #watchers = new Map<SIPUserAgent, AsyncIterator<SIPUserAgentEvent>>();
+  /** User agents of ended calls whose INVITE is not over at the gateway yet. */
+  #settling = new Set<SIPUserAgent>();
   #connectAbort: AbortController | undefined;
   #pageEvents: EventTarget | undefined;
   readonly #onPageHide = (): void => this.#handlePageHide();
@@ -254,6 +256,7 @@ export class VoiceClient {
     } finally {
       this.#current = undefined;
       await this.#stopUserAgent();
+      await Promise.all([...this.#settling].map((ua) => ua.stop().catch(() => {})));
       this.#mediaFactory.cancelPreflight?.();
     }
   }
@@ -513,6 +516,29 @@ export class VoiceClient {
     await ua.stop().catch(() => {});
   }
 
+  /**
+   * The call is over, so its user agent stops. A call the user hung up can end before its INVITE is over at the
+   * gateway: the user agent then stays, apart from the client (the next call gets its own), until the INVITE is over,
+   * because a late provisional still needs the CANCEL and a late answer its ACK and BYE.
+   */
+  async #releaseUserAgent(ua: SIPUserAgent): Promise<void> {
+    if (this.#userAgent !== ua) {
+      await this.#stopUserAgent(ua); // a newer call or `disconnect()` has taken it over
+      return;
+    }
+    this.#userAgent = undefined;
+    this.#removePageListener();
+    this.#endWatcher(ua);
+    this.#settling.add(ua);
+    try {
+      await ua.stopWhenCallSettles();
+    } catch {
+      /* the connection is closing anyway */
+    } finally {
+      this.#settling.delete(ua);
+    }
+  }
+
   #endWatcher(ua: SIPUserAgent): void {
     const iterator = this.#watchers.get(ua);
     this.#watchers.delete(ua);
@@ -617,8 +643,8 @@ export class VoiceClient {
       .waitUntilEnded()
       .then(async () => {
         if (this.#current?.call === call) this.#current = undefined;
-        await this.#stopUserAgent(ua);
-        if (gateway.sendLogsAfterCall) this.#uploadLogs(token.raw); // the platform decides, as on iOS
+        await this.#releaseUserAgent(ua);
+        if (gateway.sendLogsAfterCall) this.#uploadLogs(token.raw); // the platform decides
       })
       .catch((error: unknown) => this.#log.warning(() => `stopping the user agent failed: ${String(error)}`));
     return call;

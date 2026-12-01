@@ -1,4 +1,4 @@
-/** Raw messages shared by the parser tests (taken from the iOS test suite). */
+/** Raw messages shared by the parser tests. */
 export const inviteFixture =
   'INVITE sip:+4915112345678@sip.example.com SIP/2.0\r\n' +
   'Via: SIP/2.0/WSS 3k9x1.invalid;branch=z9hG4bK7a8f1c\r\n' +

@@ -36,7 +36,7 @@ describe('CallToken', () => {
     }
   });
 
-  it('a non-string cli is rejected (JSON null too, as on iOS)', () => {
+  it('a non-string cli is rejected (JSON null too)', () => {
     for (const cli of [4917612345678, { a: 1 }, ['a'], true, null]) {
       const raw = tokenWith({ jti: 'call_1', to: '4915112345678', cli });
       expect(() => parseCallToken(raw)).toThrow(invalid('cli is not a string'));

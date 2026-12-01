@@ -2,7 +2,7 @@ import { makeConfiguration } from '../../../src/sip/core/configuration';
 import { RequestFactory } from '../../../src/sip/core/request-factory';
 import { FixedRandom } from './fixed-random';
 
-/** The factory used by the iOS RequestSender/Registration tests (`RequestFactoryTests.makeFactory`). */
+/** The request factory used by the sender and registration tests. */
 export function makeFactory(): RequestFactory {
   const config = makeConfiguration({
     wssURL: 'wss://sip.example.com/sip',

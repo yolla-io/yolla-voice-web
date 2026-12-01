@@ -8,7 +8,7 @@ export function asRequest(m: SIPMessage | undefined): SIPRequest {
   return m;
 }
 
-/** True when more than `count` messages show up within `ms` of real time (the iOS `try? waitForSent(count+1, timeout)` idiom). */
+/** True when more than `count` messages show up within `ms` of real time. */
 export async function sentMoreThan(transport: FakeTransport, count: number, ms = 100): Promise<boolean> {
   await sleep(ms);
   return transport.sent.length > count;
