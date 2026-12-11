@@ -31,15 +31,18 @@ test.describe('a call through the public API', () => {
     expect(registerOk).toBeGreaterThanOrEqual(0);
     expect(registerOk).toBeLessThan(inviteAt);
     const register = gw.request('REGISTER');
-    expect(register.from?.uri.user).toBe(token.jti);
-    expect(register.to?.uri.user).toBe(token.jti);
+    expect(register.from?.uri.user).toBe(token.cli);
+    expect(register.to?.uri.user).toBe(token.cli);
+    expect(register.contacts[0]?.uri.user).toBe(token.cli);
     expect(register.uri.host).toBe('sip.test');
     expect(register.headers.get('Authorization')).toBe(`Bearer ${token.token}`);
 
     const invite = gw.request('INVITE');
     expect(invite.uri.user).toBe(token.to);
     expect(invite.uri.host).toBe('sip.test');
-    expect(invite.from?.uri.user).toBe(token.jti);
+    expect(invite.from?.uri.user).toBe(token.cli);
+    expect(invite.contacts[0]?.uri.user).toBe(token.cli);
+    expect(invite.headers.items.filter((h) => h.name !== 'Authorization' && h.value.includes(token.jti))).toEqual([]);
     expect(invite.headers.get('X-Client-Call-ID')).toBeUndefined(); // no client call id is sent
     expect(invite.headers.get('Authorization')).toBe(`Bearer ${token.token}`);
     expect(invite.contentType).toMatch(/application\/sdp/);

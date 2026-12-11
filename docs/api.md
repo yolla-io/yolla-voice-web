@@ -46,6 +46,8 @@ connect(callToken: string, options?: ConnectOptions): Promise<Call>;
 
 `callToken` is the JWT your backend obtained for this call. The destination (`to`), the caller id (`cli`) and the call id (`jti`) are
 read from its payload (the signature is not verified); the token goes to the platform and the gateway as a bearer credential.
+The caller's number (`cli`) is the SIP user of the call: a token without one (no `cli`, or `anonymous`) rejects with `invalid_token`
+before any network request.
 
 | `ConnectOptions` field | Meaning |
 | --- | --- |
@@ -94,7 +96,7 @@ Read-only state, readable at any time:
 | --- | --- | --- |
 | `callID` | `string \| undefined` | Platform call id (`jti` of the token): the `{callId}` of the platform's `/v1/calls/{callId}/…` |
 | `to` | `string` | Destination as written in the token |
-| `from` | `CallerID` | The caller ID the called party sees: `{ kind: 'anonymous' }` (withheld) or `{ kind: 'verified', number }` |
+| `from` | `CallerID` | The caller ID the called party sees: `{ kind: 'verified', number }`, the number as the token gives it. `{ kind: 'anonymous' }` stays in the type, but such a token places no call |
 | `state` | `CallState` | `connecting`, `ringing`, `connected`, `reconnecting`, `disconnected` |
 | `endReason` | `CallEndReason \| undefined` | After the end: `localHangup`, `remoteHangup`, `busy`, `noAnswer`, `rejected`, `failed`, `cancelled` |
 | `isMuted`, `isOnHold` | `boolean` | Current mute and hold state |

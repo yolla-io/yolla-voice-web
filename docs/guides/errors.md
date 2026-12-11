@@ -34,7 +34,7 @@ try {
 | Code | When it occurs | What to do |
 | --- | --- | --- |
 | `call_token_required` | `connect` was called without a token | Fetch a token first |
-| `invalid_token` | The token is malformed (the message names the claim), or the platform or gateway rejected it | Fetch a new token and retry once; if it persists, check your backend |
+| `invalid_token` | The token is malformed (the message names the claim), names no caller number (no `cli`, or `anonymous`: `missing cli`), or the platform or gateway rejected it | Fetch a new token and retry once; if it persists, check your backend |
 | `invalid_argument` | Invalid input (for example `sendDigits` with an unsupported character) | Fix the call site; this is a programming error |
 | `call_in_progress` | `connect` while another call is active on this client | Wait for the first call to end, or `await client.disconnect()` |
 | `cancelled` | The `signal` aborted, or `disconnect()` ran while `connect` was pending | Expected when you cancel; no action |

@@ -5,7 +5,7 @@ import { VoiceError } from '../../../src/voice/error';
 import { SDK_NAME } from '../../../src/voice/network/device-info';
 import { FakeTransport } from '../../sip/support/fake-transport';
 import { response } from '../../sip/support/test-messages';
-import { ClientEnv, DEFAULT_JTI, INSTANCE_ID, callToken, makeGateway, turn } from '../support/client-environment';
+import { ClientEnv, DEFAULT_CLI, DEFAULT_JTI, INSTANCE_ID, callToken, makeGateway, turn } from '../support/client-environment';
 import { mediaStats } from '../support/fake-media';
 import { waitUntil } from '../support/wait';
 import { RingBufferLogger } from '../../../src/voice/logging';
@@ -33,8 +33,8 @@ describe('VoiceClient token calls', () => {
     expect(invite.uri.user).toBe('4915112345678');
     expect(invite.uri.host).toBe(DOMAIN);
     expect(invite.headers.get('To')).toBe(`<sip:4915112345678@${DOMAIN}>`);
-    // From is the token's `jti`, whatever `cli` says; To is the dialed number.
-    expect(invite.headers.get('From')?.startsWith(`<sip:${DEFAULT_JTI}@${DOMAIN}>;tag=`)).toBe(true);
+    // From is the caller's number, the token's `cli`; To is the dialed number. The call id is only in the token.
+    expect(invite.headers.get('From')?.startsWith(`<sip:${DEFAULT_CLI}@${DOMAIN}>;tag=`)).toBe(true);
     expect(invite.headers.get('Privacy')).toBeUndefined();
     expect(invite.headers.get('Authorization')).toBe(`Bearer ${token}`);
     expect(invite.headers.get('X-Client-Call-ID')).toBeUndefined(); // no client call id is sent
@@ -46,7 +46,7 @@ describe('VoiceClient token calls', () => {
     expect(env.media.configurations[0]?.iceServers).toEqual([turn, { urls: ['stun:app.example.com'] }]);
     expect(call.callID).toBe(DEFAULT_JTI);
     expect(call.to).toBe('4915112345678');
-    expect(call.from).toEqual({ kind: 'anonymous' });
+    expect(call.from).toEqual({ kind: 'verified', number: DEFAULT_CLI });
   });
 
   it('a Call has no uuid and connect accepts only delegate and signal', async () => {
@@ -56,19 +56,48 @@ describe('VoiceClient token calls', () => {
     expect(Object.keys(call).sort()).toEqual(['callID', 'from', 'to']);
   });
 
-  it('a verified cli stays in the token; From is still the call id', async () => {
+  it('From is the cli exactly as the token has it', async () => {
     const env = new ClientEnv();
     const call = await env.client.connect(callToken({ cli: '4917612345678' }), { delegate: env.delegate });
     const invite = await env.nextRequest(0, 'INVITE');
-    expect(invite.headers.get('From')?.startsWith(`<sip:${DEFAULT_JTI}@${DOMAIN}>;tag=`)).toBe(true);
+    expect(invite.headers.get('From')?.startsWith(`<sip:4917612345678@${DOMAIN}>;tag=`)).toBe(true);
+    expect(invite.contacts[0]?.uri.user).toBe('4917612345678');
     expect(invite.headers.get('Privacy')).toBeUndefined();
     expect(call.from).toEqual({ kind: 'verified', number: '4917612345678' });
   });
 
-  it('a call id that cannot be a SIP user is an invalid token', async () => {
+  it('a plus sign in cli is sent as written', async () => {
     const env = new ClientEnv();
-    const error = await rejection(env.client.connect(callToken({ jti: 'call_>>>???' }), { delegate: env.delegate }));
+    await env.client.connect(callToken({ cli: '+4930123456' }), { delegate: env.delegate });
+    const invite = await env.nextRequest(0, 'INVITE');
+    expect(invite.headers.get('From')?.startsWith(`<sip:+4930123456@${DOMAIN}>;tag=`)).toBe(true);
+  });
+
+  it('a token without a caller number is an invalid token, before any network activity', async () => {
+    const env = new ClientEnv();
+    for (const cli of [null, 'anonymous']) {
+      const error = await rejection(env.client.connect(callToken({ cli }), { delegate: env.delegate }));
+      expect(error.code).toBe('invalid_token');
+      expect(error.message).toBe('Call token: missing cli');
+    }
+    expect(env.transports).toEqual([]);
+    expect(env.media.preflights).toBe(0);
+    expect(env.gateway.devices).toEqual([]);
+  });
+
+  it('the call id is not checked as a SIP user', async () => {
+    const env = new ClientEnv();
+    const call = await env.client.connect(callToken({ jti: 'call_>>>???' }), { delegate: env.delegate });
+    const invite = await env.nextRequest(0, 'INVITE');
+    expect(invite.headers.get('From')?.startsWith(`<sip:${DEFAULT_CLI}@${DOMAIN}>;tag=`)).toBe(true);
+    expect(call.callID).toBe('call_>>>???');
+  });
+
+  it('a cli that cannot be a SIP user is an invalid token', async () => {
+    const env = new ClientEnv();
+    const error = await rejection(env.client.connect(callToken({ cli: '49 30>123' }), { delegate: env.delegate }));
     expect(error.code).toBe('invalid_token');
+    expect(error.message).toBe('Call token: cli cannot be a SIP user');
     expect(env.transports).toEqual([]);
     expect(env.media.configurations).toEqual([]);
     expect(env.media.preflights).toBe(0); // validated before the microphone prompt
@@ -203,18 +232,23 @@ describe('VoiceClient token calls', () => {
     expect((await (await env.transportAt(0)).nextSentRequest()).method).toBe('INVITE');
   });
 
-  it('the SIP user is the call id', async () => {
+  it('the SIP user is the cli in REGISTER and INVITE; the call id is only in the bearer token', async () => {
     const env = new ClientEnv({ register: undefined });
     const connect = env.client.connect(callToken({ sub: 'r_0aa56aaa731ce515ea6c5052' }), { delegate: env.delegate });
     const transport = await env.transportAt(0);
     const register = await transport.nextSentRequest();
     expect(register.method).toBe('REGISTER');
-    expect(register.to?.uri.toString()).toBe(`sip:${DEFAULT_JTI}@${DOMAIN}`);
-    expect(register.from?.uri.toString()).toBe(`sip:${DEFAULT_JTI}@${DOMAIN}`);
-    expect(register.contacts[0]?.uri.user).toBe(DEFAULT_JTI);
+    expect(register.to?.uri.toString()).toBe(`sip:${DEFAULT_CLI}@${DOMAIN}`);
+    expect(register.from?.uri.toString()).toBe(`sip:${DEFAULT_CLI}@${DOMAIN}`);
+    expect(register.contacts[0]?.uri.user).toBe(DEFAULT_CLI);
+    expect(register.headers.items.filter((h) => h.name !== 'Authorization' && h.value.includes(DEFAULT_JTI))).toEqual([]);
     transport.receive(response(200, register));
     const invite = await transport.nextSentRequest();
-    expect(invite.contacts[0]?.uri.user).toBe(DEFAULT_JTI);
+    expect(invite.uri.toString()).toBe(`sip:4915112345678@${DOMAIN}`);
+    expect(invite.to?.uri.toString()).toBe(`sip:4915112345678@${DOMAIN}`);
+    expect(invite.from?.uri.toString()).toBe(`sip:${DEFAULT_CLI}@${DOMAIN}`);
+    expect(invite.contacts[0]?.uri.user).toBe(DEFAULT_CLI);
+    expect(invite.headers.items.filter((h) => h.name !== 'Authorization' && h.value.includes(DEFAULT_JTI))).toEqual([]);
     await connect;
   });
 

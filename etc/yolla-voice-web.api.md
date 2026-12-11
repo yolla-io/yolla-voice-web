@@ -51,11 +51,11 @@ export type CallEndReason = 'localHangup' | 'remoteHangup' | 'busy' | 'noAnswer'
 
 // @public
 export type CallerID =
-/** The number is withheld. */
+/** The token names no caller number (no `cli`, or `anonymous`). Such a token cannot place a call: `invalid_token`. */
     {
     kind: 'anonymous';
 }
-/** A number verified for the account on the platform, written as the token gives it. */
+/** A number verified for the account on the platform, written as the token gives it. It is the SIP user of the call. */
 | {
     kind: 'verified';
     number: string;
