@@ -23,7 +23,7 @@ import type { Call } from './call';
 import { createCall } from './call';
 import { CallEngine } from './call-engine';
 import { type CallTonesConfig, defaultCallTones } from './call-tones';
-import { type CallToken, assertSIPUsers, parseCallToken } from './call-token';
+import { type CallToken, assertSIPUsers, parseCallToken, sipUser } from './call-token';
 import { DeviceIdentity } from './device-identity';
 import { VoiceError } from './error';
 import type { EnvironmentProbe, VoiceClientInternals } from './internal';
@@ -215,6 +215,8 @@ export class VoiceClient {
   /**
    * Places the call the token was issued for. The destination (`to`), the caller id (`cli`) and the call id (`jti`) are
    * read from the token payload (not verified); the token goes to the platform and the gateway as a bearer credential.
+   * The caller's number (`cli`) is the SIP user of the call: a token without one (no `cli`, or `anonymous`) is an
+   * `invalid_token`.
    *
    * Resolves with the `Call` once the call has been placed: the connection to the gateway is up and the call request
    * was sent. The call is then ringing or about to ring, not answered:
@@ -449,7 +451,7 @@ export class VoiceClient {
     const configuration = makeConfiguration({
       wssURL: gateway.sip.wssURL,
       domain: gateway.sip.domain,
-      user: token.id,
+      user: sipUser(token), // To, From and Contact of REGISTER, Contact of INVITE
       bearerToken: token.raw,
       userAgent: this.#userAgentString,
       register: this.#internals.register ?? true,
@@ -572,8 +574,9 @@ export class VoiceClient {
       throw Errors.cancelled(); // no INVITE has been built: nothing was sent
     }
 
-    // On the platform the gateway matches From of the INVITE against the token's `jti`.
-    const from = new NameAddr({ uri: new SIPURI({ user: token.id, host: gateway.sip.domain }) });
+    // From of the INVITE is the SIP user, the caller's number from the token (`cli`), as in the REGISTER; the gateway
+    // takes the call id from the bearer token. To is the token's destination.
+    const from = new NameAddr({ uri: new SIPURI({ user: sipUser(token), host: gateway.sip.domain }) });
 
     // Created before the INVITE: its creation instant is the call's start mark.
     const reporter = new CallStatsReporter({

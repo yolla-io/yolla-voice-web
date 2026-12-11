@@ -184,9 +184,12 @@ describe('validation before any network or prompt (M4, M6)', () => {
     expect(env.gateway.bearers).toEqual([token]);
   });
 
-  it('the jti is checked before the microphone prompt and the gateway', async () => {
+  it('the cli (the SIP user) is checked before the microphone prompt and the gateway', async () => {
     const env = new ClientEnv();
-    await untouched(env, env.client.connect(callToken({ jti: 'call 1\r\nX: y' })), 'invalid_token');
+    for (const cli of ['4930 123', '4930@evil.example', 'a\r\nVia: x', 'x>y', 'anonymous']) {
+      await untouched(env, env.client.connect(callToken({ cli })), 'invalid_token');
+    }
+    await untouched(env, env.client.connect(callToken({ cli: null })), 'invalid_token');
   });
 
   it('the destination must be a SIP URI user', async () => {

@@ -10,7 +10,11 @@ describe('CallToken', () => {
     const token = parseCallToken(callToken());
     expect(token.id).toBe('call_01J9ZK3V6H2M8Q4R5S6T7U8V9W');
     expect(token.to).toBe('4915112345678');
-    expect(token.callerID).toEqual({ kind: 'anonymous' });
+    expect(token.callerID).toEqual({ kind: 'verified', number: '4930123456' });
+  });
+
+  it('anonymous cli is anonymous', () => {
+    expect(parseCallToken(callToken({ cli: 'anonymous' })).callerID).toEqual({ kind: 'anonymous' });
   });
 
   it('verified caller id from cli', () => {

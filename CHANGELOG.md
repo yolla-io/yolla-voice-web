@@ -5,6 +5,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+### Changed
+
+- The caller's number from the call token (`cli`) is the SIP user of the call, sent exactly as the token has it: `From`, `To` and
+  `Contact` of REGISTER, `From` and `Contact` of INVITE. The call id (`jti`) is no longer in any SIP header, only inside the token
+  in `Authorization: Bearer`. `To` and the Request-URI of INVITE are still the token's `to`.
+- A token without a caller number (no `cli`, or `cli` is `anonymous`) rejects `connect` with `invalid_token` before any network
+  request or microphone prompt. The `{ kind: 'anonymous' }` form of `CallerID` stays in the type.
+- `connect` checks that `cli`, not `jti`, can be a SIP user; `jti` is not checked any more.
+
 ## [1.0.7] - 2026-12-01
 
 ### Changed
@@ -118,7 +129,8 @@ First release.
   no internal text. Exceptions thrown by app callbacks are logged by type only.
 - ICE servers from the gateway must be `stun:`/`turn:`/`turns:` URLs (at most 10). The package ships no source maps.
 
-[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.7...HEAD
+[Unreleased]: https://github.com/yolla-io/yolla-voice-web/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.7...v1.1.0
 [1.0.7]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/yolla-io/yolla-voice-web/compare/v1.0.4...v1.0.5

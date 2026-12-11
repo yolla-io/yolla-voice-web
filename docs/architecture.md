@@ -26,8 +26,9 @@ src/index.ts  ──exports──▶  src/voice            public API, call engi
 
 1. **Token and environment.** `connect` parses and validates the token, then checks the environment (secure context and required APIs). Only `jti`,
    `to` and `cli` are read; the signature and expiry are not checked and the token is neither refreshed nor cached. Malformed claims reject with
-   `invalid_token` naming the claim. `jti` and `to` must be valid SIP user characters; this is checked before any network request or
-   microphone prompt.
+   `invalid_token` naming the claim. `cli` is the SIP user of the call: a token without a caller number (no `cli`, or `anonymous`) is
+   an `invalid_token`. `cli` and `to` must be valid SIP user characters; this is checked before any network request or
+   microphone prompt. `jti` is the call id (statistics, logs) and goes to the gateway only inside the bearer token.
 2. **Microphone check**, before network activity. Cancellation stops waiting for a browser permission prompt and releases any stream granted later.
 3. **Gateway lookup.** `POST {platform}/v1/gateway` (the platform address is fixed when the SDK is built) with the token as a bearer credential: a JSON body with the device id
    (`urn:uuid:<instance>`), device and app descriptions and the SDK name and version. The answer carries the WebSocket URL, the SIP
@@ -35,10 +36,11 @@ src/index.ts  ──exports──▶  src/voice            public API, call engi
    502, 503, 504 and dropped connections. It is not cached: every call asks again. A platform error envelope becomes
    `VoiceError(code, message)`; without an envelope `401` becomes `invalid_token`, anything else `http_<status>`; a network failure becomes
    `network_error`.
-4. **Signalling.** The WebSocket (subprotocol `sip`), then **REGISTER** (`From`/`To` `sip:<jti>@<domain>`, `Contact` with
+4. **Signalling.** The WebSocket (subprotocol `sip`), then **REGISTER** (`From`/`To` `sip:<cli>@<domain>`, `Contact` with
    `+sip.instance`, `Expires: 600`). The INVITE goes out only after REGISTER succeeds; a refused REGISTER ends the attempt with
    `sip_<status>`.
-5. **Offer.** `createOffer`, waiting for full ICE gathering (3 second cap), then the **INVITE** to `sip:<to>@<domain>` with the token in
+5. **Offer.** `createOffer`, waiting for full ICE gathering (3 second cap), then the **INVITE** to `sip:<to>@<domain>` (`From`
+   `sip:<cli>@<domain>`, the same user as the REGISTER) with the token in
    `Authorization: Bearer`, a `Contact` with `+sip.instance` and an `application/sdp` body.
 6. **Answers.** 18x without SDP: ringing, local ringback. 18x with SDP: early media (applied as a provisional answer); silent early media
    falls back to local ringback after 1.5 seconds (polled every 500 ms). 200: the answer is applied, ACK is sent, the call is connected.
@@ -60,7 +62,8 @@ These are easy to break and the platform depends on them.
 - **REGISTER before INVITE**, with the token as Bearer credential. A `401` or `407` is final: the token is never refreshed.
 - **Token on requests.** The SDK sends the call token as `Authorization: Bearer` on its SIP requests. The WebSocket upgrade carries no
   `Authorization`, which a browser could not set anyway.
-- **`From` must match the authenticated user.**
+- **`From` must match the authenticated user.** The SIP user is the token's `cli`, sent exactly as written, in `From`, `To` and
+  `Contact` of REGISTER and in `From` and `Contact` of INVITE. `jti` is never in a SIP header.
 - **One SIP message per WebSocket frame; one user agent per call.**
 - **Errors.** The message combines the SIP reason phrase with the `Reason` header text (RFC 3326); `X-Error-Code` from the gateway or the
   platform becomes `VoiceError.code`.
@@ -104,7 +107,7 @@ Statistics are sent in token mode only, through the platform HTTP API.
 - **The token is not reachable from public objects.** It lives in `#private` fields, `Call` has no engine property, and neither
   `JSON.stringify` nor Node's `util.inspect` shows it (covered by tests).
 - **CR/LF rejection.** The SIP parser and serializer reject CR and LF in header and URI values, so a crafted value cannot inject headers.
-- **Input validation before the network.** `to`, `jti` and the gateway URL are validated; the gateway WebSocket URL must be `wss:` and its ICE servers `stun:`/`turn:`/`turns:` URLs; SIP frames over 64 KB are dropped.
+- **Input validation before the network.** `to`, `cli` and the gateway URL are validated; the gateway WebSocket URL must be `wss:` and its ICE servers `stun:`/`turn:`/`turns:` URLs; SIP frames over 64 KB are dropped.
 - **Redaction.** The SDK's log masks JWTs, ICE passwords (`a=ice-pwd`), TURN credentials and `Authorization` headers. The log is a ring buffer in
   memory, not readable by the application. It leaves the page only as the zip sent to the platform after a call when the platform asks for it.
 - **Device identity.** One random UUID in `localStorage`, resettable with `resetDeviceIdentity()`.

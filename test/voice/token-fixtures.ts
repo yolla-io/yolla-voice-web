@@ -15,7 +15,7 @@ export function callToken(
 ): string {
   const claims: Record<string, unknown> = { jti: o.jti ?? 'call_01J9ZK3V6H2M8Q4R5S6T7U8V9W', sub: o.sub ?? 'acc_8f3k2x1' };
   const to = o.to === undefined ? '4915112345678' : o.to;
-  const cli = o.cli === undefined ? 'anonymous' : o.cli;
+  const cli = o.cli === undefined ? '4930123456' : o.cli;
   if (to !== null) claims['to'] = to;
   if (cli !== null) claims['cli'] = cli;
   return tokenWith(claims);

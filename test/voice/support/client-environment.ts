@@ -19,6 +19,7 @@ import { waitUntil } from './wait';
 import * as Errors from '../../../src/voice/error-mapping';
 
 export const DEFAULT_JTI = 'call_01J9ZK3V6H2M8Q4R5S6T7U8V9W';
+export const DEFAULT_CLI = '4930123456';
 export const INSTANCE_ID = '2b1a7c3e-9f4d-4e0a-8b6c-1d2e3f4a5b6c';
 
 const b64url = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -27,7 +28,7 @@ const b64url = (value: unknown): string => Buffer.from(JSON.stringify(value)).to
 export function callToken(o: { jti?: string; to?: string | null; cli?: string | null; sub?: string } = {}): string {
   const claims: Record<string, unknown> = { jti: o.jti ?? DEFAULT_JTI, sub: o.sub ?? 'r_0aa56aaa731ce515ea6c5052' };
   if (o.to !== null) claims['to'] = o.to ?? '4915112345678';
-  if (o.cli !== undefined && o.cli !== null) claims['cli'] = o.cli;
+  if (o.cli !== null) claims['cli'] = o.cli ?? DEFAULT_CLI;
   return `${b64url({ alg: 'ES256', typ: 'JWT' })}.${b64url(claims)}.c2ln`;
 }
 

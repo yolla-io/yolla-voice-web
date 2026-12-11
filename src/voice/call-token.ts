@@ -13,7 +13,7 @@ import * as Errors from './error-mapping';
 /** The part of a call token the SDK reads: `jti`, `to`, `cli`. The signature and the other claims are not examined. */
 export interface CallToken {
   readonly raw: string;
-  /** `jti`: the call id; in platform mode also the SIP user (To and From of REGISTER, From of INVITE, Contact). */
+  /** `jti`: the call id, as the platform knows the call (stats, logs). It is not sent in SIP headers, only inside the bearer token. */
   readonly id: string;
   /** `to`: the destination, exactly as the platform wrote it. */
   readonly to: string;
@@ -64,10 +64,22 @@ function isURIUser(text: string): boolean {
 }
 
 /**
- * `jti` and `to` go into SIP URIs and headers unescaped: reject anything that is not a plain URI user, before any
+ * The SIP user of the call's connection: To, From and Contact of REGISTER, From and Contact of INVITE. It is the
+ * caller's number, the token's `cli`, written exactly as the platform gave it. The call id (`jti`) reaches the gateway
+ * only inside the bearer token. A token without a number (no `cli`, or `anonymous`) cannot place a call.
+ */
+export function sipUser(token: CallToken): string {
+  if (token.callerID.kind !== 'verified') throw Errors.invalidToken('missing cli');
+  const { number } = token.callerID;
+  if (!isURIUser(number)) throw Errors.invalidToken('cli cannot be a SIP user');
+  return number;
+}
+
+/**
+ * `cli` and `to` go into SIP URIs and headers unescaped: reject anything that is not a plain URI user, before any
  * network request or permission prompt.
  */
 export function assertSIPUsers(token: CallToken): void {
-  if (!isURIUser(token.id)) throw Errors.invalidToken('jti cannot be a SIP user');
+  sipUser(token);
   if (!isURIUser(token.to)) throw Errors.invalidToken('to cannot be a SIP user');
 }
